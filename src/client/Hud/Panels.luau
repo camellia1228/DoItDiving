@@ -72,7 +72,6 @@ local SHOP_ITEMS = {
 	{ icon = Icons.Coin, name = "50,000 Cash", price = "R$ 499" },
 	{ icon = Icons.Coin, name = "2x Cash", price = "R$ 149", tag = "x2" },
 	{ icon = Icons.Settings, name = "Auto Collect", price = "R$ 299", tag = "AUTO" },
-	{ icon = Icons.Backpack, name = "Bigger Bag", price = "R$ 99", tag = "+50" },
 	{ icon = Icons.Crown, name = "VIP", price = "R$ 399" },
 }
 
@@ -371,87 +370,6 @@ local function settings(content: Frame, _ctx: Context)
 	end
 end
 
----------------------------------------------------------------- 환생
-
-local function rebirth(content: Frame, ctx: Context)
-	icon(content, Icons.Rebirth, UDim2.fromScale(0.5, 0.22), UDim2.fromOffset(100, 100))
-	Ui.label({
-		Text = "Collect 1,000,000 Cash to rebirth!\nRebirthing resets your Cash but gives a permanent +50% boost!",
-		TextColor3 = C.TextDark,
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.55),
-		Size = UDim2.new(1, -40, 0, 70),
-		Parent = content,
-	}, 22)
-	local button = Ui.button({
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.fromScale(0.5, 0.95),
-		Size = UDim2.fromOffset(220, 50),
-		Parent = content,
-	}, Color3.fromRGB(190, 110, 255), Color3.fromRGB(140, 60, 220), "Rebirth")
-	button.MouseButton1Click:Connect(function()
-		ctx.toast("Not enough Cash!")
-	end)
-end
-
----------------------------------------------------------------- 퀘스트
-
-local QUESTS = {
-	{ "Catch 10 fish", 3, 10, "300 Cash" },
-	{ "Reach 50m deep", 22, 50, "500 Cash" },
-	{ "Open 3 treasure chests", 0, 3, "1,000 Cash" },
-}
-
-local function quests(content: Frame, _ctx: Context)
-	local list = Ui.new("Frame", {
-		Size = UDim2.fromScale(1, 1),
-		BackgroundTransparency = 1,
-		Parent = content,
-	}, {
-		Ui.new("UIListLayout", {
-			Padding = UDim.new(0, 10),
-			HorizontalAlignment = Enum.HorizontalAlignment.Center,
-			SortOrder = Enum.SortOrder.LayoutOrder,
-		}),
-	})
-	for i, q in QUESTS do
-		local row = card(list, i)
-		row.Size = UDim2.new(1, -20, 0, 84)
-		Ui.label({
-			Text = q[1],
-			TextColor3 = C.TextDark,
-			TextXAlignment = Enum.TextXAlignment.Left,
-			Position = UDim2.fromOffset(16, 8),
-			Size = UDim2.new(0.65, 0, 0, 28),
-			Parent = row,
-		}, 24)
-		Ui.label({
-			Text = `Reward: {q[4]}`,
-			TextXAlignment = Enum.TextXAlignment.Right,
-			AnchorPoint = Vector2.new(1, 0),
-			Position = UDim2.new(1, -16, 0, 8),
-			Size = UDim2.new(0.3, 0, 0, 28),
-			Parent = row,
-		}, 20)
-		local bar = Ui.new("Frame", {
-			Position = UDim2.new(0, 16, 0, 46),
-			Size = UDim2.new(1, -32, 0, 26),
-			BackgroundColor3 = Color3.fromRGB(210, 215, 230),
-			Parent = row,
-		}, { Ui.corner(13), Ui.stroke(C.Outline, 2) })
-		Ui.new("Frame", {
-			Size = UDim2.fromScale(q[2] / q[3], 1),
-			BackgroundColor3 = Color3.new(1, 1, 1),
-			Parent = bar,
-		}, { Ui.corner(13), Ui.gradient(Color3.fromRGB(255, 220, 80), Color3.fromRGB(255, 160, 30)) })
-		Ui.label({
-			Text = `{q[2]} / {q[3]}`,
-			Size = UDim2.fromScale(1, 1),
-			Parent = bar,
-		}, 18)
-	end
-end
-
 ---------------------------------------------------------------- 룰렛
 
 local SPIN_REWARDS = {
@@ -528,7 +446,7 @@ local function vip(content: Frame, ctx: Context)
 	end)
 end
 
----------------------------------------------------------------- 빈 슬롯 (펫, 인벤토리)
+---------------------------------------------------------------- 빈 슬롯 (펫)
 
 local function slots(emptyText: string): Builder
 	return function(content: Frame, _ctx: Context)
@@ -593,10 +511,7 @@ return {
 	Gifts = gifts,
 	Codes = codes,
 	Settings = settings,
-	Rebirth = rebirth,
-	Quests = quests,
 	Spin = spin,
 	Vip = vip,
 	Pets = slots("No pets"),
-	Inventory = slots("Empty"),
 } :: { [string]: Builder }

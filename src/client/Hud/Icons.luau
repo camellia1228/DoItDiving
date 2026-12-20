@@ -10,13 +10,9 @@ return {
 	Shop = id("114505581952233"), -- 데칼 98363337879339 "Shop Icon"
 	Gift = id("114440493073627"), -- 데칼 123818257119451 "Gift Icon"
 	Calendar = id("14895349065"), -- 데칼 14895349077 "Outline Calendar Icon"
-	Paw = id("6251243137"), -- 데칼 6251243147 "PawWw"
-	Backpack = id("12878997112"), -- 데칼 12878997124 "Inventory Backpack icon"
-	Rebirth = id("18367579959"), -- 데칼 18367579979 "Rebirth Icon"
 	Codes = id("7951056020"), -- 데칼 7951056056 "Twitter Code ICon"
-	Settings = id("111162659278869"), -- 데칼 124980845873880 "Settings Icon (Gear/Cogwheel)"
+	Settings = id("109279812885995"), -- 데칼 125219161559861 "Gear Icon" (반짝이는 만화풍 톱니바퀴)
 	Spin = id("133982950020627"), -- 데칼 115449094226845 "Wheel Spinner"
-	Quest = id("94133805550395"), -- 데칼 74909719629845 "Quest Icon"
 	Crown = id("11785574571"), -- 데칼 11785574611 "VIP Crown Icon"
 	Coin = id("18885492705"), -- 데칼 18885492728 "Cartoon Cash Icon" (지폐)
 	Book = id("127110909372919"), -- 데칼 113745763810297 "Book Icon" (인덱스)

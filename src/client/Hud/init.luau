@@ -1,7 +1,7 @@
 --!strict
 -- 양산형 시뮬레이터 스타일 HUD
---   왼쪽: 큰 상점/인덱스 버튼 + 아래 작은 버튼 2열 (선물, 일일보상, 가방, 환생, 코드, 설정)
---   오른쪽: 큰 펫 버튼 + 룰렛, 퀘스트, VIP
+--   왼쪽: 큰 상점/인덱스 버튼 + 아래 작은 버튼 2열 (선물, 일일보상, 코드, 설정)
+--   오른쪽: 큰 펫 버튼 + 룰렛, VIP
 --   위쪽: 코인 표시 (+ 누르면 상점)
 --   아래 가운데: 다이빙! / 로비로 순간이동 버튼
 --   버튼을 누르면 가운데에 창이 뜬다. 창 내용은 Panels.luau.
@@ -20,12 +20,12 @@ local C = Ui.Colors
 
 type MenuButton = { id: string, title: string, icon: string, top: Color3, bottom: Color3 }
 
--- 큰 버튼: 왼쪽 위 상점/인덱스 (어두운 판 + 큰 아이콘 + 아래 글씨), 오른쪽 위 펫 (주황 판 + 파란 발바닥)
-type BigButton = { id: string, title: string?, icon: string, iconColor: Color3?, top: Color3?, bottom: Color3? }
+-- 큰 버튼: 왼쪽 위 상점/인덱스, 오른쪽 위 펫. 전부 진한 색 + 광택 + 반짝임 + 아이콘 둥실
+type BigButton = { id: string, title: string?, icon: string, iconColor: Color3?, top: Color3, bottom: Color3 }
 
 local BIG_LEFT: { BigButton } = {
-	{ id = "Shop", title = "Shop", icon = Icons.Shop },
-	{ id = "Index", title = "Index", icon = Icons.Book },
+	{ id = "Shop", title = "Shop", icon = Icons.Shop, top = Color3.fromRGB(255, 95, 95), bottom = Color3.fromRGB(215, 20, 50) },
+	{ id = "Index", title = "Index", icon = Icons.Book, top = Color3.fromRGB(80, 200, 255), bottom = Color3.fromRGB(30, 90, 235) },
 }
 
 local BIG_RIGHT: { BigButton } = {
@@ -33,24 +33,22 @@ local BIG_RIGHT: { BigButton } = {
 		id = "Pets",
 		icon = Icons.PawWhite,
 		iconColor = Color3.fromRGB(35, 120, 255),
-		top = Color3.fromRGB(255, 215, 70),
-		bottom = Color3.fromRGB(255, 145, 20),
+		top = Color3.fromRGB(255, 225, 60),
+		bottom = Color3.fromRGB(255, 135, 0),
 	},
 }
 
+-- 작은 버튼. 가방/환생/퀘스트는 아직 기능이 없어 뺐다 (Panels 에 화면도 없음)
 local LEFT_BUTTONS: { MenuButton } = {
-	{ id = "Gifts", title = "Gifts", icon = Icons.Gift, top = Color3.fromRGB(255, 120, 200), bottom = Color3.fromRGB(230, 60, 150) },
-	{ id = "Daily", title = "Daily", icon = Icons.Calendar, top = Color3.fromRGB(90, 190, 255), bottom = Color3.fromRGB(40, 120, 240) },
-	{ id = "Inventory", title = "Bag", icon = Icons.Backpack, top = Color3.fromRGB(230, 170, 110), bottom = Color3.fromRGB(180, 110, 60) },
-	{ id = "Rebirth", title = "Rebirth", icon = Icons.Rebirth, top = Color3.fromRGB(190, 120, 255), bottom = Color3.fromRGB(130, 60, 220) },
-	{ id = "Codes", title = "Codes", icon = Icons.Codes, top = Color3.fromRGB(80, 230, 210), bottom = Color3.fromRGB(20, 170, 160) },
-	{ id = "Settings", title = "Settings", icon = Icons.Settings, top = Color3.fromRGB(190, 195, 210), bottom = Color3.fromRGB(120, 125, 145) },
+	{ id = "Gifts", title = "Gifts", icon = Icons.Gift, top = Color3.fromRGB(255, 90, 210), bottom = Color3.fromRGB(205, 25, 150) },
+	{ id = "Daily", title = "Daily", icon = Icons.Calendar, top = Color3.fromRGB(60, 215, 255), bottom = Color3.fromRGB(20, 110, 245) },
+	{ id = "Codes", title = "Codes", icon = Icons.Codes, top = Color3.fromRGB(150, 255, 70), bottom = Color3.fromRGB(30, 185, 50) },
+	{ id = "Settings", title = "Settings", icon = Icons.Settings, top = Color3.fromRGB(200, 120, 255), bottom = Color3.fromRGB(120, 40, 235) },
 }
 
 local RIGHT_BUTTONS: { MenuButton } = {
-	{ id = "Spin", title = "Spin", icon = Icons.Spin, top = Color3.fromRGB(255, 140, 90), bottom = Color3.fromRGB(235, 70, 40) },
-	{ id = "Quests", title = "Quests", icon = Icons.Quest, top = Color3.fromRGB(110, 220, 255), bottom = Color3.fromRGB(40, 160, 220) },
-	{ id = "Vip", title = "VIP", icon = Icons.Crown, top = Color3.fromRGB(255, 225, 80), bottom = Color3.fromRGB(240, 165, 20) },
+	{ id = "Spin", title = "Spin", icon = Icons.Spin, top = Color3.fromRGB(255, 160, 40), bottom = Color3.fromRGB(240, 55, 25) },
+	{ id = "Vip", title = "VIP", icon = Icons.Crown, top = Color3.fromRGB(255, 240, 70), bottom = Color3.fromRGB(245, 150, 0) },
 }
 
 local PANEL_TITLES: { [string]: string } = {
@@ -59,12 +57,9 @@ local PANEL_TITLES: { [string]: string } = {
 	Gifts = "Playtime Gifts",
 	Daily = "Daily Rewards",
 	Pets = "Pets",
-	Inventory = "Inventory",
-	Rebirth = "Rebirth",
 	Codes = "Codes",
 	Settings = "Settings",
 	Spin = "Lucky Spin",
-	Quests = "Quests",
 	Vip = "VIP",
 }
 
@@ -142,7 +137,7 @@ function Hud.mount()
 		Name = "Currency",
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.new(0.5, 0, 0, 8),
-		Size = UDim2.fromOffset(2 * 200 + 16, 48),
+		Size = UDim2.fromOffset(260, 58),
 		BackgroundTransparency = 1,
 		Parent = gui,
 	}, {
@@ -164,43 +159,49 @@ function Hud.mount()
 	local function currencyPill(id: string, image: string, color: Color3, order: number)
 		local pill = Ui.new("Frame", {
 			LayoutOrder = order,
-			Size = UDim2.fromOffset(200, 44),
-			BackgroundColor3 = Color3.fromRGB(30, 34, 50),
-			BackgroundTransparency = 0.25,
+			Size = UDim2.fromOffset(250, 54),
+			BackgroundColor3 = Color3.new(1, 1, 1),
 			Parent = topBar,
 		}, {
-			Ui.corner(22),
-			Ui.stroke(C.Outline, 3),
+			Ui.corner(27),
+			Ui.stroke(Color3.fromRGB(255, 205, 40), 4), -- 금색 테두리
+			Ui.bevel(Color3.fromRGB(40, 120, 60), Color3.fromRGB(15, 60, 30)),
 		})
-		Ui.new("ImageLabel", {
+		Ui.gloss(pill, 27, 1)
+		local cashIcon = Ui.new("ImageLabel", {
 			BackgroundTransparency = 1,
 			Image = image,
 			ScaleType = Enum.ScaleType.Fit,
 			AnchorPoint = Vector2.new(0, 0.5),
-			Position = UDim2.new(0, -6, 0.5, 0),
-			Size = UDim2.fromOffset(50, 50),
+			Position = UDim2.new(0, -14, 0.5, 0),
+			Size = UDim2.fromOffset(66, 66),
+			ZIndex = 3,
 			Parent = pill,
 		})
+		Ui.wobble(cashIcon, 10)
 		amountLabels[id] = Ui.label({
 			Text = "0",
 			TextColor3 = C.Text,
 			TextXAlignment = Enum.TextXAlignment.Left,
-			Position = UDim2.fromOffset(50, 4),
-			Size = UDim2.new(1, -100, 1, -8),
+			Position = UDim2.fromOffset(58, 4),
+			Size = UDim2.new(1, -110, 1, -8),
+			ZIndex = 2,
 			Parent = pill,
-		}, 28)
+		}, 36)
 		amountLabels[id].TextColor3 = color
+		Ui.shine(pill, 27, 4)
 		local plus = Ui.button({
 			AnchorPoint = Vector2.new(1, 0.5),
-			Position = UDim2.new(1, -5, 0.5, 0),
-			Size = UDim2.fromOffset(34, 34),
+			Position = UDim2.new(1, -6, 0.5, 0),
+			Size = UDim2.fromOffset(40, 40),
+			ZIndex = 5,
 			Parent = pill,
-		}, C.Green, C.GreenDark, "+")
+		}, Color3.fromRGB(120, 255, 80), Color3.fromRGB(30, 175, 40), "+")
 		plus.MouseButton1Click:Connect(function()
 			openPanel("Shop")
 		end)
 	end
-	currencyPill("Coins", Icons.Coin, Color3.fromRGB(255, 225, 90), 1)
+	currencyPill("Coins", Icons.Coin, Color3.fromRGB(200, 255, 90), 1)
 
 	local currencyNames = { Coins = "Cash" }
 	-- 잔액이 바뀌면 숫자 갱신 + 통통 튀는 효과
@@ -233,37 +234,69 @@ function Hud.mount()
 	-------------------------------------------------- 메뉴 버튼
 	local badges: { [string]: GuiObject } = {}
 
-	local function menuButton(def: MenuButton, parent: Instance, order: number)
+	-- 메뉴 버튼 공통: 입체 그라데이션 + 광택 + 가끔 반짝 + 아이콘 움직임 + 두근거리는 알림 뱃지
+	--   층 순서(ZIndex): 판 → 광택 1 → 아이콘 2 → 글씨 3 → 반짝임 4 → 뱃지 6
+	local function fancyButton(
+		def: { id: string, title: string?, icon: string, iconColor: Color3?, top: Color3, bottom: Color3 },
+		parent: Instance,
+		order: number,
+		big: boolean
+	)
+		local size = if big then BIG_SIZE else BUTTON_SIZE
+		local radius = if big then 20 else 18
 		local button = Ui.new("TextButton", {
 			Name = def.id,
 			LayoutOrder = order,
 			AutoButtonColor = false,
 			Text = "",
-			Size = UDim2.fromOffset(BUTTON_SIZE, BUTTON_SIZE),
+			Size = UDim2.fromOffset(size, size),
 			BackgroundColor3 = Color3.new(1, 1, 1),
 			Parent = parent,
 		}, {
-			Ui.corner(18),
-			Ui.stroke(C.Outline, 3),
-			Ui.gradient(def.top, def.bottom),
+			Ui.corner(radius),
+			Ui.stroke(C.Outline, if big then 4.5 else 3.5),
+			Ui.bevel(def.top, def.bottom),
 		})
-		Ui.new("ImageLabel", {
+		Ui.gloss(button, radius, 1)
+
+		local iconSize, iconY
+		if big and def.title then
+			iconSize, iconY = 86, -14 -- 큰 아이콘이 판 위로 튀어나옴
+		elseif big then
+			iconSize, iconY = 70, 13
+		else
+			iconSize, iconY = 54, 1
+		end
+		local icon = Ui.new("ImageLabel", {
 			BackgroundTransparency = 1,
 			Image = def.icon,
+			ImageColor3 = def.iconColor or Color3.new(1, 1, 1),
 			ScaleType = Enum.ScaleType.Fit,
 			AnchorPoint = Vector2.new(0.5, 0),
-			Position = UDim2.new(0.5, 0, 0, 4),
-			Size = UDim2.fromOffset(48, 48),
+			Position = UDim2.new(0.5, 0, 0, iconY),
+			Size = UDim2.fromOffset(iconSize, iconSize),
+			ZIndex = 2,
 			Parent = button,
 		})
-		Ui.label({
-			Text = def.title,
-			AnchorPoint = Vector2.new(0.5, 1),
-			Position = UDim2.new(0.5, 0, 1, -4),
-			Size = UDim2.new(1, -6, 0, 22),
-			Parent = button,
-		}, 20)
-		badges[def.id] = Ui.label({
+		if big then
+			Ui.bob(icon, 5)
+		else
+			Ui.wobble(icon, 8)
+		end
+
+		if def.title then
+			Ui.label({
+				Text = def.title,
+				AnchorPoint = Vector2.new(0.5, 1),
+				Position = UDim2.new(0.5, 0, 1, -3),
+				Size = UDim2.new(1, -4, 0, if big then 28 else 22),
+				ZIndex = 3,
+				Parent = button,
+			}, if big then 26 else 21)
+		end
+		Ui.shine(button, radius, 4)
+
+		local badge = Ui.label({
 			Name = "Badge",
 			Text = "!",
 			Visible = false,
@@ -271,77 +304,27 @@ function Hud.mount()
 			BackgroundColor3 = C.Red,
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.new(1, -6, 0, 6),
-			Size = UDim2.fromOffset(26, 26),
-			ZIndex = 3,
+			Size = UDim2.fromOffset(if big then 30 else 26, if big then 30 else 26),
+			ZIndex = 6,
 			Parent = button,
-		}, 20)
-		Ui.corner(13).Parent = badges[def.id]
-		Ui.stroke(C.Outline, 2.5).Parent = badges[def.id]
+		}, 22)
+		Ui.corner(16).Parent = badge
+		Ui.stroke(C.Outline, 2.5).Parent = badge
+		Ui.pulse(badge, 1.2)
+		badges[def.id] = badge
+
 		Ui.addPress(button)
 		button.MouseButton1Click:Connect(function()
 			openPanel(def.id)
 		end)
 	end
 
-	-- 큰 버튼 (상점/인덱스/펫)
+	local function menuButton(def: MenuButton, parent: Instance, order: number)
+		fancyButton(def, parent, order, false)
+	end
+
 	local function bigButton(def: BigButton, parent: Instance, order: number)
-		local colored = def.top ~= nil
-		local button = Ui.new("TextButton", {
-			Name = def.id,
-			LayoutOrder = order,
-			AutoButtonColor = false,
-			Text = "",
-			Size = UDim2.fromOffset(BIG_SIZE, BIG_SIZE),
-			BackgroundColor3 = if colored then Color3.new(1, 1, 1) else Color3.fromRGB(40, 46, 66),
-			BackgroundTransparency = if colored then 0 else 0.15,
-			Parent = parent,
-		}, {
-			Ui.corner(18),
-			Ui.stroke(C.Outline, if colored then 4 else 3),
-		})
-		if colored then
-			Ui.gradient(def.top :: Color3, def.bottom :: Color3).Parent = button
-		end
-		Ui.new("ImageLabel", {
-			BackgroundTransparency = 1,
-			Image = def.icon,
-			ImageColor3 = def.iconColor or Color3.new(1, 1, 1),
-			ScaleType = Enum.ScaleType.Fit,
-			AnchorPoint = Vector2.new(0.5, 0),
-			-- 글씨 있는 버튼은 아이콘을 크게 해서 위로 살짝 튀어나오게
-			Position = if def.title then UDim2.new(0.5, 0, 0, -10) else UDim2.new(0.5, 0, 0, 14),
-			Size = if def.title then UDim2.fromOffset(84, 84) else UDim2.fromOffset(68, 68),
-			ZIndex = 2,
-			Parent = button,
-		})
-		if def.title then
-			Ui.label({
-				Text = def.title,
-				AnchorPoint = Vector2.new(0.5, 1),
-				Position = UDim2.new(0.5, 0, 1, -4),
-				Size = UDim2.new(1, -6, 0, 26),
-				ZIndex = 3,
-				Parent = button,
-			}, 24)
-		end
-		badges[def.id] = Ui.label({
-			Name = "Badge",
-			Text = "!",
-			Visible = false,
-			BackgroundTransparency = 0,
-			BackgroundColor3 = C.Red,
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.new(1, -6, 0, 6),
-			Size = UDim2.fromOffset(28, 28),
-			ZIndex = 4,
-			Parent = button,
-		}, 22)
-		Ui.corner(14).Parent = badges[def.id]
-		Ui.stroke(C.Outline, 2.5).Parent = badges[def.id]
-		Ui.addPress(button)
-		button.MouseButton1Click:Connect(function()
-			openPanel(def.id)
-		end)
+		fancyButton(def, parent, order, true)
 	end
 
 	-- 왼쪽: 큰 상점/인덱스 + 그 아래 작은 버튼 2열
@@ -437,26 +420,44 @@ function Hud.mount()
 		Parent = holder,
 	}, {
 		Ui.corner(20),
-		Ui.stroke(C.Outline, 4),
+		Ui.stroke(C.Outline, 5),
+		Ui.new("UIGradient", {
+			Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(205, 225, 255)),
+			Rotation = 90,
+		}),
 	})
 	local popScale = Ui.new("UIScale", { Parent = window })
 
+	-- 헤더: 가로 그라데이션 (덮개도 같은 가로 그라데이션이라 이음새가 안 보임)
+	local function headerGradient(): UIGradient
+		return Ui.new("UIGradient", {
+			Color = ColorSequence.new({
+				ColorSequenceKeypoint.new(0, Color3.fromRGB(40, 220, 255)),
+				ColorSequenceKeypoint.new(0.6, Color3.fromRGB(40, 120, 255)),
+				ColorSequenceKeypoint.new(1, Color3.fromRGB(140, 70, 255)),
+			}),
+		})
+	end
 	local header = Ui.new("Frame", {
 		Name = "Header",
 		Size = UDim2.new(1, 0, 0, 60),
-		BackgroundColor3 = C.PanelTop,
+		BackgroundColor3 = Color3.new(1, 1, 1),
 		Parent = window,
 	}, {
 		Ui.corner(20),
+		headerGradient(),
 	})
 	-- 헤더 아래쪽 모서리는 각지게 보이도록 덮개
 	Ui.new("Frame", {
 		Position = UDim2.new(0, 0, 1, -20),
 		Size = UDim2.new(1, 0, 0, 20),
-		BackgroundColor3 = C.PanelTop,
+		BackgroundColor3 = Color3.new(1, 1, 1),
 		BorderSizePixel = 0,
 		Parent = header,
+	}, {
+		headerGradient(),
 	})
+	Ui.shine(header, 20, 2)
 
 	local titleLabel = Ui.label({
 		Text = "",
@@ -548,7 +549,7 @@ function Hud.mount()
 		Name = "Travel",
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.new(0.5, 0, 1, -16),
-		Size = UDim2.fromOffset(240, 72),
+		Size = UDim2.fromOffset(270, 82),
 		BackgroundTransparency = 1,
 		Parent = gui,
 	})
@@ -557,30 +558,39 @@ function Hud.mount()
 		Name = "TravelButton",
 		AutoButtonColor = false,
 		Text = "",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
 		Size = UDim2.fromScale(1, 1),
 		BackgroundColor3 = Color3.new(1, 1, 1),
 		Parent = travelHolder,
 	}, {
-		Ui.corner(20),
-		Ui.stroke(C.Outline, 3.5),
-		Ui.gradient(Color3.fromRGB(90, 200, 255), Color3.fromRGB(30, 110, 230)),
+		Ui.corner(24),
+		Ui.stroke(C.Outline, 4.5),
+		Ui.bevel(Color3.fromRGB(60, 215, 255), Color3.fromRGB(20, 95, 235)),
 	})
+	Ui.gloss(travelButton, 24, 1)
 	local travelIcon = Ui.new("ImageLabel", {
 		BackgroundTransparency = 1,
 		Image = Icons.Wave,
 		ScaleType = Enum.ScaleType.Fit,
 		AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.new(0, 10, 0.5, 0),
-		Size = UDim2.fromOffset(58, 58),
+		Position = UDim2.new(0, 8, 0.5, 0),
+		Size = UDim2.fromOffset(68, 68),
+		ZIndex = 2,
 		Parent = travelButton,
 	})
+	Ui.wobble(travelIcon, 12)
 	local travelLabel = Ui.label({
 		Text = "Dive!",
-		Position = UDim2.fromOffset(72, 8),
-		Size = UDim2.new(1, -84, 1, -16),
+		Position = UDim2.fromOffset(80, 8),
+		Size = UDim2.new(1, -92, 1, -16),
+		ZIndex = 3,
 		Parent = travelButton,
-	}, 40)
+	}, 48)
+	Ui.shine(travelButton, 24, 4)
 	Ui.addPress(travelButton)
+	-- 눌러 달라고 계속 두근두근
+	Ui.loop(travelButton, 0.6, { Size = UDim2.fromScale(1.07, 1.07) }, Enum.EasingStyle.Quad)
 
 	local teleportRemote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Teleport") :: RemoteEvent
 	local inSea = false
@@ -588,11 +598,11 @@ function Hud.mount()
 		if inSea then
 			travelLabel.Text = "Lobby"
 			travelIcon.Image = Icons.Home
-			Ui.setButtonColor(travelButton, C.Green, C.GreenDark)
+			Ui.setButtonColor(travelButton, Color3.fromRGB(120, 255, 80), Color3.fromRGB(25, 170, 40))
 		else
 			travelLabel.Text = "Dive!"
 			travelIcon.Image = Icons.Wave
-			Ui.setButtonColor(travelButton, Color3.fromRGB(90, 200, 255), Color3.fromRGB(30, 110, 230))
+			Ui.setButtonColor(travelButton, Color3.fromRGB(60, 215, 255), Color3.fromRGB(20, 95, 235))
 		end
 	end
 	travelButton.MouseButton1Click:Connect(function()
