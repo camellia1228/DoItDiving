@@ -9,8 +9,6 @@ end
 return {
 	Shop = id("114505581952233"), -- 데칼 98363337879339 "Shop Icon"
 	Gift = id("114440493073627"), -- 데칼 123818257119451 "Gift Icon"
-	Calendar = id("14895349065"), -- 데칼 14895349077 "Outline Calendar Icon"
-	Codes = id("7951056020"), -- 데칼 7951056056 "Twitter Code ICon"
 	Settings = id("109279812885995"), -- 데칼 125219161559861 "Gear Icon" (반짝이는 만화풍 톱니바퀴)
 	Spin = id("133982950020627"), -- 데칼 115449094226845 "Wheel Spinner"
 	WheelFace = id("6957932297"), -- 데칼 6957932336 "Spin The Wheel" (8칸, 글씨 없음, 자유 사용) — 룰렛 창 바퀴

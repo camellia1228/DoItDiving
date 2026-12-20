@@ -1,6 +1,6 @@
 --!strict
 -- 양산형 시뮬레이터 스타일 HUD
---   왼쪽: 큰 상점/인덱스 버튼 + 아래 작은 버튼 2열 (선물, 일일보상, 코드, 설정)
+--   왼쪽: 큰 상점/인덱스 버튼만
 --   오른쪽: 큰 펫 버튼 + VIP  (룰렛은 해변의 대형 룰렛을 눌러서 연다)
 --   위쪽: 코인 표시 (+ 누르면 상점)
 --   아래 가운데: 다이빙! / 로비로 순간이동 버튼
@@ -38,14 +38,6 @@ local BIG_RIGHT: { BigButton } = {
 	},
 }
 
--- 작은 버튼. 가방/환생/퀘스트는 아직 기능이 없어 뺐다 (Panels 에 화면도 없음)
-local LEFT_BUTTONS: { MenuButton } = {
-	{ id = "Gifts", title = "Gifts", icon = Icons.Gift, top = Color3.fromRGB(255, 90, 210), bottom = Color3.fromRGB(205, 25, 150) },
-	{ id = "Daily", title = "Daily", icon = Icons.Calendar, top = Color3.fromRGB(60, 215, 255), bottom = Color3.fromRGB(20, 110, 245) },
-	{ id = "Codes", title = "Codes", icon = Icons.Codes, top = Color3.fromRGB(150, 255, 70), bottom = Color3.fromRGB(30, 185, 50) },
-	{ id = "Settings", title = "Settings", icon = Icons.Settings, top = Color3.fromRGB(200, 120, 255), bottom = Color3.fromRGB(120, 40, 235) },
-}
-
 local RIGHT_BUTTONS: { MenuButton } = {
 	{ id = "Vip", title = "VIP", icon = Icons.Crown, top = Color3.fromRGB(255, 240, 70), bottom = Color3.fromRGB(245, 150, 0) },
 }
@@ -53,11 +45,7 @@ local RIGHT_BUTTONS: { MenuButton } = {
 local PANEL_TITLES: { [string]: string } = {
 	Index = "Index",
 	Shop = "Shop",
-	Gifts = "Playtime Gifts",
-	Daily = "Daily Rewards",
 	Pets = "Pets",
-	Codes = "Codes",
-	Settings = "Settings",
 	Spin = "Lucky Spin",
 	Vip = "VIP",
 }
@@ -329,41 +317,23 @@ function Hud.mount()
 		fancyButton(def, parent, order, true)
 	end
 
-	-- 왼쪽: 큰 상점/인덱스 + 그 아래 작은 버튼 2열
-	local gridRows = math.ceil(#LEFT_BUTTONS / 2)
-	local gridHeight = BUTTON_SIZE * gridRows + GAP * (gridRows - 1)
+	-- 왼쪽: 큰 상점/인덱스 버튼만 (화면 왼쪽 가운데)
 	local leftColumn = Ui.new("Frame", {
 		Name = "LeftMenu",
-		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.new(0, 12, 1, -16),
-		Size = UDim2.fromOffset(BUTTON_SIZE * 2 + GAP, (BIG_SIZE + GAP) * #BIG_LEFT + gridHeight),
+		AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.new(0, 12, 0.5, 0),
+		Size = UDim2.fromOffset(BIG_SIZE, (BIG_SIZE + GAP) * #BIG_LEFT),
 		BackgroundTransparency = 1,
 		Parent = gui,
 	}, {
 		Ui.new("UIListLayout", {
-			Padding = UDim.new(0, GAP),
+			Padding = UDim.new(0, GAP + 6),
 			SortOrder = Enum.SortOrder.LayoutOrder,
 		}),
 	})
 	responsive(leftColumn)
 	for i, def in BIG_LEFT do
 		bigButton(def, leftColumn, i)
-	end
-	local leftGrid = Ui.new("Frame", {
-		Name = "Grid",
-		LayoutOrder = #BIG_LEFT + 1,
-		Size = UDim2.fromOffset(BUTTON_SIZE * 2 + GAP, gridHeight),
-		BackgroundTransparency = 1,
-		Parent = leftColumn,
-	}, {
-		Ui.new("UIGridLayout", {
-			CellSize = UDim2.fromOffset(BUTTON_SIZE, BUTTON_SIZE),
-			CellPadding = UDim2.fromOffset(GAP, GAP),
-			SortOrder = Enum.SortOrder.LayoutOrder,
-		}),
-	})
-	for i, def in LEFT_BUTTONS do
-		menuButton(def, leftGrid, i)
 	end
 
 	-- 오른쪽: 큰 펫 버튼 + 그 아래 작은 버튼
@@ -483,6 +453,7 @@ function Hud.mount()
 		Position = UDim2.fromOffset(16, 72),
 		Size = UDim2.new(1, -32, 1, -88),
 		BackgroundTransparency = 1,
+		ZIndex = 0, -- 헤더 아래로 (창마다 배경을 헤더 밑까지 깔 수 있게)
 		Parent = window,
 	})
 

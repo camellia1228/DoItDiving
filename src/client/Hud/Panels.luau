@@ -3,6 +3,7 @@
 -- 지금은 화면 확인용 데모 데이터이고, 실제 보상·구매는 나중에 서버(RemoteEvent, MarketplaceService)와 연결해야 한다.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local Ui = require(script.Parent.Ui)
@@ -112,265 +113,6 @@ local function shop(content: Frame, ctx: Context)
 	end
 end
 
----------------------------------------------------------------- 일일 보상
-
-local DAILY = {
-	{ Icons.Coin, "100 Cash", "Coins", 100 },
-	{ Icons.Coin, "250 Cash", "Coins", 250 },
-	{ Icons.Coin, "300 Cash", "Coins", 300 },
-	{ Icons.Coin, "500 Cash", "Coins", 500 },
-	{ Icons.Coin, "750 Cash", "Coins", 750 },
-	{ Icons.Coin, "1,000 Cash", "Coins", 1000 },
-	{ Icons.Gift, "3,000 Cash", "Coins", 3000 },
-}
-
-local function daily(content: Frame, ctx: Context)
-	local grid = Ui.new("Frame", {
-		Size = UDim2.new(1, 0, 1, -60),
-		BackgroundTransparency = 1,
-		Parent = content,
-	}, {
-		Ui.new("UIGridLayout", {
-			CellSize = UDim2.fromOffset(112, 120),
-			CellPadding = UDim2.fromOffset(10, 10),
-			HorizontalAlignment = Enum.HorizontalAlignment.Center,
-			SortOrder = Enum.SortOrder.LayoutOrder,
-		}),
-	})
-
-	-- 데모: 접속할 때마다 1일차부터. 실제로는 서버가 DataStore에 연속 출석일을 저장해야 한다.
-	local today = 1
-	local claimed = false
-	local checks: { TextLabel } = {}
-
-	for day, reward in DAILY do
-		local c = card(grid, day, if day == today then Color3.fromRGB(255, 240, 160) else C.Card)
-		Ui.label({
-			Text = `Day {day}`,
-			Position = UDim2.fromOffset(0, 6),
-			Size = UDim2.new(1, 0, 0, 22),
-			Parent = c,
-		}, 20)
-		icon(c, reward[1], UDim2.fromScale(0.5, 0.5), UDim2.fromOffset(44, 44))
-		Ui.label({
-			Text = reward[2],
-			TextColor3 = C.TextDark,
-			AnchorPoint = Vector2.new(0, 1),
-			Position = UDim2.new(0, 4, 1, -6),
-			Size = UDim2.new(1, -8, 0, 20),
-			Parent = c,
-		}, 18)
-		checks[day] = Ui.label({
-			Text = "Claimed!",
-			TextColor3 = C.Text,
-			Visible = false,
-			Size = UDim2.fromScale(1, 1),
-			BackgroundTransparency = 0.35,
-			BackgroundColor3 = Color3.new(0, 0, 0),
-			Rotation = -10,
-			Parent = c,
-		}, 30)
-		checks[day].ZIndex = 5
-		Ui.corner(12).Parent = checks[day]
-	end
-
-	local claim = Ui.button({
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.fromScale(0.5, 1),
-		Size = UDim2.fromOffset(220, 48),
-		Parent = content,
-	}, C.Green, C.GreenDark, "Claim Today's Reward!")
-
-	claim.MouseButton1Click:Connect(function()
-		if claimed then
-			ctx.toast("Come back tomorrow!")
-			return
-		end
-		claimed = true
-		local reward = DAILY[today]
-		ctx.grant(reward[3], reward[4])
-		checks[today].Visible = true
-		claim.Label.Text = "See you tomorrow"
-		Ui.setButtonColor(claim, C.Gray, Color3.fromRGB(130, 135, 150))
-		ctx.setBadge("Daily", false)
-	end)
-	ctx.setBadge("Daily", true)
-end
-
----------------------------------------------------------------- 접속 선물 (플레이타임 보상)
-
-local GIFTS = {
-	{ minutes = 1, icon = Icons.Coin, text = "200 Cash", reward = { "Coins", 200 } },
-	{ minutes = 3, icon = Icons.Coin, text = "300 Cash", reward = { "Coins", 300 } },
-	{ minutes = 5, icon = Icons.Coin, text = "500 Cash", reward = { "Coins", 500 } },
-	{ minutes = 10, icon = Icons.Coin, text = "1,000 Cash", reward = { "Coins", 1000 } },
-	{ minutes = 15, icon = Icons.Coin, text = "2,000 Cash", reward = { "Coins", 2000 } },
-	{ minutes = 20, icon = Icons.Gift, text = "5,000 Cash", reward = { "Coins", 5000 } },
-}
-
-local function gifts(content: Frame, ctx: Context)
-	local grid = scrollGrid(content, UDim2.fromOffset(160, 150))
-	local startTime = os.clock()
-	local claimed: { boolean } = {}
-	local buttons: { TextButton } = {}
-
-	for i, gift in GIFTS do
-		local c = card(grid, i)
-		icon(c, gift.icon, UDim2.fromScale(0.5, 0.28), UDim2.fromOffset(52, 52))
-		Ui.label({
-			Text = gift.text,
-			TextColor3 = C.TextDark,
-			AnchorPoint = Vector2.new(0.5, 0),
-			Position = UDim2.fromScale(0.5, 0.5),
-			Size = UDim2.new(1, -16, 0, 22),
-			Parent = c,
-		}, 20)
-		local button = Ui.button({
-			AnchorPoint = Vector2.new(0.5, 1),
-			Position = UDim2.new(0.5, 0, 1, -10),
-			Size = UDim2.new(1, -24, 0, 36),
-			Parent = c,
-		}, C.Gray, Color3.fromRGB(130, 135, 150), "--:--")
-		buttons[i] = button
-		button.MouseButton1Click:Connect(function()
-			local remaining = gift.minutes * 60 - (os.clock() - startTime)
-			if claimed[i] or remaining > 0 then
-				return
-			end
-			claimed[i] = true
-			ctx.grant(gift.reward[1], gift.reward[2])
-		end)
-	end
-
-	task.spawn(function()
-		while content.Parent do
-			local elapsed = os.clock() - startTime
-			local anyReady = false
-			for i, gift in GIFTS do
-				local button = buttons[i]
-				local remaining = gift.minutes * 60 - elapsed
-				if claimed[i] then
-					button.Label.Text = "Claimed"
-					Ui.setButtonColor(button, C.Gray, Color3.fromRGB(130, 135, 150))
-				elseif remaining <= 0 then
-					anyReady = true
-					button.Label.Text = "Claim!"
-					Ui.setButtonColor(button, C.Green, C.GreenDark)
-				else
-					button.Label.Text = string.format("%d:%02d", remaining // 60, math.floor(remaining % 60))
-				end
-			end
-			ctx.setBadge("Gifts", anyReady)
-			task.wait(1)
-		end
-	end)
-end
-
----------------------------------------------------------------- 코드
-
--- 데모용. 실제 코드는 클라이언트에 두면 다 보이므로 서버에서 검사해야 한다.
-local CODES = {
-	RELEASE = { "Coins", 500 },
-	DIVE = { "Coins", 1000 },
-}
-
-local function codes(content: Frame, ctx: Context)
-	Ui.label({
-		Text = "Enter a code to get rewards!",
-		TextColor3 = C.TextDark,
-		Position = UDim2.fromScale(0, 0.12),
-		Size = UDim2.new(1, 0, 0, 30),
-		Parent = content,
-	}, 24)
-	local box = Ui.new("TextBox", {
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.45),
-		Size = UDim2.fromOffset(360, 56),
-		BackgroundColor3 = C.Card,
-		PlaceholderText = "Enter code...",
-		PlaceholderColor3 = C.Gray,
-		Text = "",
-		TextColor3 = C.TextDark,
-		FontFace = Ui.Font,
-		TextSize = 26,
-		ClearTextOnFocus = false,
-		Parent = content,
-	}, {
-		Ui.corner(12),
-		Ui.stroke(C.Outline, 3),
-	})
-	local used: { [string]: boolean } = {}
-	local redeem = Ui.button({
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.75),
-		Size = UDim2.fromOffset(200, 50),
-		Parent = content,
-	}, C.Green, C.GreenDark, "Redeem")
-	redeem.MouseButton1Click:Connect(function()
-		local code = string.upper((box.Text:gsub("%s", "")))
-		local reward = CODES[code]
-		if not reward then
-			ctx.toast("Invalid code")
-		elseif used[code] then
-			ctx.toast("Code already used")
-		else
-			used[code] = true
-			ctx.grant(reward[1], reward[2])
-		end
-		box.Text = ""
-	end)
-end
-
----------------------------------------------------------------- 설정
-
-local function settings(content: Frame, _ctx: Context)
-	local list = Ui.new("Frame", {
-		Size = UDim2.fromScale(1, 1),
-		BackgroundTransparency = 1,
-		Parent = content,
-	}, {
-		Ui.new("UIListLayout", {
-			Padding = UDim.new(0, 10),
-			HorizontalAlignment = Enum.HorizontalAlignment.Center,
-			SortOrder = Enum.SortOrder.LayoutOrder,
-		}),
-	})
-	local options = { "Music", "Sound Effects", "Hide Other Players", "Low Graphics" }
-	for i, name in options do
-		local row = card(list, i)
-		row.Size = UDim2.new(1, -20, 0, 60)
-		Ui.label({
-			Text = name,
-			TextColor3 = C.TextDark,
-			TextXAlignment = Enum.TextXAlignment.Left,
-			Position = UDim2.fromOffset(16, 0),
-			Size = UDim2.new(1, -140, 1, 0),
-			Parent = row,
-		}, 24)
-		local on = i <= 2
-		local toggle = Ui.button({
-			AnchorPoint = Vector2.new(1, 0.5),
-			Position = UDim2.new(1, -12, 0.5, 0),
-			Size = UDim2.fromOffset(100, 40),
-			Parent = row,
-		}, C.Green, C.GreenDark, "On")
-		local function refresh()
-			toggle.Label.Text = if on then "On" else "Off"
-			if on then
-				Ui.setButtonColor(toggle, C.Green, C.GreenDark)
-			else
-				Ui.setButtonColor(toggle, C.Red, Color3.fromRGB(200, 40, 40))
-			end
-		end
-		refresh()
-		toggle.MouseButton1Click:Connect(function()
-			-- TODO: 실제 설정 적용 (SoundGroup 볼륨, 캐릭터 투명도 등)
-			on = not on
-			refresh()
-		end)
-	end
-end
-
 ---------------------------------------------------------------- 룰렛
 
 -- 바퀴 이미지(Icons.WheelFace)는 8칸. 12시 바로 오른쪽 칸부터 시계방향 순서.
@@ -412,8 +154,74 @@ end
 
 local function spin(content: Frame, ctx: Context)
 	local spins = 3 -- TODO: 서버에서 무료 스핀 개수 관리 (지금은 데모)
+	local spinning = false
 
-	------------------------------------------------ 왼쪽: 룰렛
+	------------------------------------------------ 배경: 진한 보라 + 도는 빛살 + 반짝이는 별
+	-- CanvasGroup 은 돌아간 자식도 잘라 줘서 빛살이 창 밖으로 안 샌다
+	local bg = Ui.new("CanvasGroup", {
+		Name = "Backdrop",
+		Position = UDim2.fromOffset(-16, -32),
+		Size = UDim2.new(1, 32, 1, 48),
+		BackgroundColor3 = Color3.new(1, 1, 1),
+		ZIndex = 0,
+		Parent = content,
+	}, {
+		Ui.corner(18),
+		Ui.new("UIGradient", {
+			Color = ColorSequence.new({
+				ColorSequenceKeypoint.new(0, Color3.fromRGB(120, 30, 200)),
+				ColorSequenceKeypoint.new(0.5, Color3.fromRGB(60, 10, 130)),
+				ColorSequenceKeypoint.new(1, Color3.fromRGB(200, 30, 150)),
+			}),
+			Rotation = 35,
+		}),
+	})
+	local rays = Ui.new("Frame", {
+		BackgroundTransparency = 1,
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.new(0, WHEEL_SIZE / 2 + 34, 0.5, 14),
+		Size = UDim2.fromOffset(10, 10),
+		Parent = bg,
+	})
+	for i = 0, 11 do
+		Ui.new("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.fromOffset(70, 1100),
+			Rotation = i * 15,
+			BackgroundColor3 = if i % 2 == 0 then Color3.fromRGB(255, 220, 80) else Color3.fromRGB(255, 120, 220),
+			BorderSizePixel = 0,
+			Parent = rays,
+		}, {
+			Ui.new("UIGradient", {
+				Rotation = 90,
+				Transparency = NumberSequence.new({
+					NumberSequenceKeypoint.new(0, 1),
+					NumberSequenceKeypoint.new(0.35, 0.35),
+					NumberSequenceKeypoint.new(0.5, 0.1),
+					NumberSequenceKeypoint.new(0.65, 0.35),
+					NumberSequenceKeypoint.new(1, 1),
+				}),
+			}),
+		})
+	end
+	-- 반짝이는 별
+	local stars: { Frame } = {}
+	for i = 1, 22 do
+		local size = math.random(5, 11)
+		stars[i] = Ui.new("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(math.random(), math.random()),
+			Size = UDim2.fromOffset(size, size),
+			Rotation = 45,
+			BackgroundColor3 = Color3.new(1, 1, 1),
+			BackgroundTransparency = math.random(),
+			BorderSizePixel = 0,
+			Parent = bg,
+		})
+	end
+
+	------------------------------------------------ 룰렛
 	local stage = Ui.new("Frame", {
 		Name = "Stage",
 		BackgroundTransparency = 1,
@@ -422,53 +230,86 @@ local function spin(content: Frame, ctx: Context)
 		Size = UDim2.fromOffset(WHEEL_SIZE, WHEEL_SIZE),
 		Parent = content,
 	})
-	-- 뒤에서 도는 빛살
-	local rays = Ui.new("Frame", {
+	-- 뒤쪽 금빛 후광 (두근두근)
+	local halo = Ui.new("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromScale(1.22, 1.22),
+		Size = UDim2.fromScale(1.18, 1.18),
 		BackgroundColor3 = Color3.fromRGB(255, 230, 90),
-		BackgroundTransparency = 0.35,
 		Parent = stage,
 	}, {
 		Ui.corner(999),
 		Ui.new("UIGradient", {
-			Color = ColorSequence.new(Color3.fromRGB(255, 250, 180), Color3.fromRGB(255, 170, 40)),
+			Color = ColorSequence.new(Color3.fromRGB(255, 255, 200), Color3.fromRGB(255, 170, 40)),
 			Transparency = NumberSequence.new({
-				NumberSequenceKeypoint.new(0, 0.2),
-				NumberSequenceKeypoint.new(0.7, 0.5),
+				NumberSequenceKeypoint.new(0, 0.15),
+				NumberSequenceKeypoint.new(0.6, 0.55),
 				NumberSequenceKeypoint.new(1, 1),
 			}),
 		}),
 	})
-	Ui.loop(rays, 1.2, { Size = UDim2.fromScale(1.3, 1.3) }, Enum.EasingStyle.Sine)
+	Ui.loop(halo, 0.9, { Size = UDim2.fromScale(1.3, 1.3) }, Enum.EasingStyle.Sine)
+
+	-- 무지개 네온 고리 (그라데이션이 빙글빙글 돈다)
+	local neonRing = Ui.new("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.new(1, 42, 1, 42),
+		BackgroundTransparency = 1,
+		Parent = stage,
+	}, { Ui.corner(999) })
+	local ringStroke = Ui.new("UIStroke", {
+		Thickness = 7,
+		Color = Color3.new(1, 1, 1),
+		Parent = neonRing,
+	})
+	local ringGradient = Ui.new("UIGradient", {
+		Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 50, 80)),
+			ColorSequenceKeypoint.new(0.2, Color3.fromRGB(255, 200, 40)),
+			ColorSequenceKeypoint.new(0.4, Color3.fromRGB(80, 255, 90)),
+			ColorSequenceKeypoint.new(0.6, Color3.fromRGB(40, 210, 255)),
+			ColorSequenceKeypoint.new(0.8, Color3.fromRGB(190, 70, 255)),
+			ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 50, 80)),
+		}),
+		Parent = ringStroke,
+	})
+
 	-- 금색 테두리 + 전구
 	local rim = Ui.new("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.new(1, 22, 1, 22),
+		Size = UDim2.new(1, 28, 1, 28),
 		BackgroundColor3 = Color3.new(1, 1, 1),
+		ZIndex = 2,
 		Parent = stage,
 	}, {
 		Ui.corner(999),
 		Ui.stroke(C.Outline, 4),
 		Ui.new("UIGradient", {
-			Color = ColorSequence.new(Color3.fromRGB(255, 235, 110), Color3.fromRGB(230, 140, 10)),
+			Color = ColorSequence.new({
+				ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 245, 150)),
+				ColorSequenceKeypoint.new(0.5, Color3.fromRGB(255, 190, 30)),
+				ColorSequenceKeypoint.new(1, Color3.fromRGB(200, 110, 0)),
+			}),
 			Rotation = 90,
 		}),
 	})
 	local bulbs: { Frame } = {}
-	for i = 1, 16 do
-		local a = math.rad((i - 1) * 22.5)
-		local r = (WHEEL_SIZE + 22) / 2 - 6
+	for i = 1, 20 do
+		local a = math.rad((i - 1) * 18)
+		local r = (WHEEL_SIZE + 28) / 2 - 7
 		bulbs[i] = Ui.new("Frame", {
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.new(0.5, math.sin(a) * r, 0.5, -math.cos(a) * r),
-			Size = UDim2.fromOffset(9, 9),
+			Size = UDim2.fromOffset(12, 12),
 			BackgroundColor3 = Color3.new(1, 1, 1),
-			ZIndex = 2,
+			ZIndex = 3,
 			Parent = rim,
-		}, { Ui.corner(5) })
+		}, {
+			Ui.corner(6),
+			Ui.new("UIStroke", { Thickness = 2, Color = Color3.fromRGB(255, 255, 200), Transparency = 0.3 }),
+		})
 	end
 
 	-- 바퀴 (칸 글씨는 바퀴 자식이라 같이 돈다)
@@ -479,7 +320,7 @@ local function spin(content: Frame, ctx: Context)
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
 		Size = UDim2.fromScale(1, 1),
-		ZIndex = 3,
+		ZIndex = 4,
 		Parent = stage,
 	})
 	local slotLabels: { TextLabel } = {}
@@ -488,27 +329,31 @@ local function spin(content: Frame, ctx: Context)
 			BackgroundTransparency = 1,
 			Size = UDim2.fromScale(1, 1),
 			Rotation = (i - 0.5) * SLICE_ANGLE,
-			ZIndex = 4,
+			ZIndex = 5,
 			Parent = wheel,
 		})
+		local jackpot = slice.amount >= 5000
 		Ui.new("ImageLabel", {
 			BackgroundTransparency = 1,
-			Image = Icons.Coin,
+			Image = if jackpot then Icons.Crown else Icons.Coin,
 			ScaleType = Enum.ScaleType.Fit,
 			AnchorPoint = Vector2.new(0.5, 0),
-			Position = UDim2.fromScale(0.5, 0.08),
-			Size = UDim2.fromOffset(38, 38),
-			ZIndex = 4,
+			Position = UDim2.fromScale(0.5, 0.07),
+			Size = UDim2.fromOffset(42, 42),
+			ZIndex = 5,
 			Parent = slot,
 		})
 		slotLabels[i] = Ui.label({
 			Text = shortAmount(slice.amount),
 			AnchorPoint = Vector2.new(0.5, 0),
 			Position = UDim2.fromScale(0.5, 0.2),
-			Size = UDim2.fromOffset(70, 26),
-			ZIndex = 5,
+			Size = UDim2.fromOffset(76, 28),
+			ZIndex = 6,
 			Parent = slot,
-		}, 24)
+		}, 26)
+		if jackpot then
+			slotLabels[i].TextColor3 = Color3.fromRGB(255, 235, 60)
+		end
 		Ui.new("UIScale", { Parent = slotLabels[i] })
 	end
 
@@ -518,87 +363,116 @@ local function spin(content: Frame, ctx: Context)
 		AutoButtonColor = false,
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromOffset(78, 78),
+		Size = UDim2.fromOffset(84, 84),
 		BackgroundColor3 = Color3.new(1, 1, 1),
-		ZIndex = 6,
+		ZIndex = 7,
 		Parent = stage,
 	}, {
 		Ui.corner(999),
 		Ui.stroke(C.Outline, 4),
 		Ui.bevel(Color3.fromRGB(255, 225, 80), Color3.fromRGB(235, 140, 0)),
 	})
+	Ui.gloss(hub, 42, 7)
 	Ui.label({
 		Text = "SPIN",
 		Size = UDim2.fromScale(1, 1),
-		ZIndex = 7,
+		ZIndex = 8,
 		Parent = hub,
-	}, 24)
+	}, 26)
+	Ui.loop(hub, 0.5, { Size = UDim2.fromOffset(92, 92) }, Enum.EasingStyle.Sine)
 
-	-- 12시 바늘 (빨간 마름모, 칸을 지날 때마다 툭툭 튕김)
+	-- 12시 바늘: 큰 빨간 보석 (칸을 지날 때마다 툭툭)
 	local pointer = Ui.new("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.new(0.5, 0, 0, -6),
-		Size = UDim2.fromOffset(34, 34),
+		Position = UDim2.new(0.5, 0, 0, -10),
+		Size = UDim2.fromOffset(42, 42),
 		Rotation = 45,
 		BackgroundColor3 = Color3.new(1, 1, 1),
-		ZIndex = 8,
+		ZIndex = 9,
 		Parent = stage,
 	}, {
-		Ui.corner(6),
-		Ui.stroke(C.Outline, 3.5),
+		Ui.corner(8),
+		Ui.stroke(C.Outline, 4),
 		Ui.new("UIGradient", {
-			Color = ColorSequence.new(Color3.fromRGB(255, 110, 110), Color3.fromRGB(215, 20, 30)),
+			Color = ColorSequence.new(Color3.fromRGB(255, 140, 140), Color3.fromRGB(200, 0, 20)),
 			Rotation = 45,
 		}),
 	})
+	Ui.gloss(pointer, 8, 9)
 
-	------------------------------------------------ 오른쪽: 설명 + 버튼
+	------------------------------------------------ 오른쪽: 제목 + 버튼
 	local side = Ui.new("Frame", {
 		BackgroundTransparency = 1,
 		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.new(1, -8, 0.5, 0),
-		Size = UDim2.new(1, -(WHEEL_SIZE + 60), 1, -10),
+		Position = UDim2.new(1, -4, 0.5, 0),
+		Size = UDim2.new(1, -(WHEEL_SIZE + 56), 1, -6),
 		Parent = content,
 	})
 	local title = Ui.label({
-		Text = "SPIN TO WIN!",
-		Size = UDim2.new(1, 0, 0, 52),
+		Text = "SPIN TO\nWIN!",
+		Size = UDim2.new(1, 0, 0, 110),
 		Parent = side,
-	}, 44)
-	title.TextColor3 = Color3.fromRGB(255, 225, 60)
-	Ui.label({
-		Text = "Win up to 5,000 Cash!",
-		Position = UDim2.fromOffset(0, 54),
+	}, 52)
+	local titleGradient = Ui.new("UIGradient", {
+		Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 240, 80)),
+			ColorSequenceKeypoint.new(0.33, Color3.fromRGB(255, 120, 200)),
+			ColorSequenceKeypoint.new(0.66, Color3.fromRGB(100, 230, 255)),
+			ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 240, 80)),
+		}),
+		Parent = title,
+	})
+	Ui.wobble(title, 4)
+	local sub = Ui.label({
+		Text = "JACKPOT 5,000 Cash!",
+		Position = UDim2.fromOffset(0, 112),
 		Size = UDim2.new(1, 0, 0, 30),
 		Parent = side,
 	}, 24)
+	sub.TextColor3 = Color3.fromRGB(255, 230, 60)
 	local countLabel = Ui.label({
 		Text = "",
 		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, -96),
+		Position = UDim2.new(0.5, 0, 1, -100),
 		Size = UDim2.new(1, 0, 0, 34),
 		Parent = side,
 	}, 30)
 	local button = Ui.button({
 		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, -16),
-		Size = UDim2.new(1, -10, 0, 72),
+		Position = UDim2.new(0.5, 0, 1, -14),
+		Size = UDim2.new(1, -10, 0, 76),
 		Parent = side,
 	}, Color3.fromRGB(120, 255, 80), Color3.fromRGB(25, 170, 40), "SPIN!")
+	local buttonLabel = button:FindFirstChild("Label", true)
+	local sizeLimit = buttonLabel and buttonLabel:FindFirstChildOfClass("UITextSizeConstraint")
+	if sizeLimit then
+		sizeLimit.MaxTextSize = 46
+	end
 	Ui.shine(button, 10, 5)
-	Ui.loop(button, 0.55, { Size = UDim2.new(1, -2, 0, 78) }, Enum.EasingStyle.Sine) -- addPress 의 UIScale 과 안 겹치게 Size 로 두근
+	Ui.loop(button, 0.5, { Size = UDim2.new(1, 0, 0, 84) }, Enum.EasingStyle.Sine) -- addPress 의 UIScale 과 안 겹치게 Size 로 두근
 
-	-- 당첨 글씨 (가운데 위로 튀어나옴)
+	------------------------------------------------ 당첨 연출용
+	local flash = Ui.new("Frame", {
+		Size = UDim2.fromScale(1, 1),
+		BackgroundColor3 = Color3.new(1, 1, 1),
+		BackgroundTransparency = 1,
+		ZIndex = 18,
+		Parent = bg,
+	})
 	local winLabel = Ui.label({
 		Text = "",
 		Visible = false,
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromOffset(420, 80),
+		Size = UDim2.fromOffset(460, 90),
 		ZIndex = 20,
 		Parent = stage,
-	}, 64)
-	winLabel.TextColor3 = Color3.fromRGB(255, 230, 60)
+	}, 72)
+	Ui.new("UIGradient", {
+		Color = ColorSequence.new(Color3.fromRGB(255, 250, 150), Color3.fromRGB(255, 170, 20)),
+		Rotation = 90,
+		Parent = winLabel,
+	})
 	local winScale = Ui.new("UIScale", { Parent = winLabel })
 
 	local function refresh()
@@ -607,37 +481,58 @@ local function spin(content: Frame, ctx: Context)
 	end
 	refresh()
 
-	-- 전구 깜빡임 (돌 때는 빠르게)
-	local spinning = false
-	task.spawn(function()
-		local step = 0
-		while stage.Parent do
+	-- 계속 움직이는 것들: 빛살 회전, 무지개 고리, 제목 색, 별 반짝, 전구
+	local clock = 0
+	local step = 0
+	local bulbTimer = 0
+	local conn
+	conn = RunService.RenderStepped:Connect(function(dt)
+		if not content.Parent then
+			conn:Disconnect()
+			return
+		end
+		if not content.Visible then
+			return
+		end
+		clock += dt
+		local fast = if spinning then 4 else 1
+		rays.Rotation = (rays.Rotation + dt * 18 * fast) % 360
+		ringGradient.Rotation = (ringGradient.Rotation + dt * 120 * fast) % 360
+		titleGradient.Offset = Vector2.new(math.sin(clock * 1.5) * 0.5, 0)
+		for i, star in stars do
+			star.BackgroundTransparency = 0.5 + 0.5 * math.sin(clock * 3 + i * 1.7)
+		end
+		bulbTimer += dt
+		if bulbTimer >= (if spinning then 0.06 else 0.25) then
+			bulbTimer = 0
 			step += 1
 			for i, bulb in bulbs do
-				local on = (i + step) % 2 == 0
-				bulb.BackgroundColor3 = if on then Color3.fromRGB(255, 255, 255) else Color3.fromRGB(255, 70, 70)
+				local k = (i + step) % 3
+				bulb.BackgroundColor3 = if k == 0
+					then Color3.fromRGB(255, 255, 255)
+					elseif k == 1 then Color3.fromRGB(255, 60, 90)
+					else Color3.fromRGB(255, 220, 40)
 			end
-			task.wait(if spinning then 0.08 else 0.4)
 		end
 	end)
 
-	local function confetti()
+	local function burst()
 		local colors = { Color3.fromRGB(255, 70, 90), Color3.fromRGB(255, 220, 50), Color3.fromRGB(70, 220, 255), Color3.fromRGB(120, 255, 90), Color3.fromRGB(220, 90, 255) }
-		for _ = 1, 28 do
+		for _ = 1, 60 do
 			local piece = Ui.new("Frame", {
 				AnchorPoint = Vector2.new(0.5, 0.5),
 				Position = UDim2.fromScale(0.5, 0.5),
-				Size = UDim2.fromOffset(math.random(8, 14), math.random(14, 22)),
+				Size = UDim2.fromOffset(math.random(8, 14), math.random(14, 24)),
 				Rotation = math.random(0, 360),
 				BackgroundColor3 = colors[math.random(#colors)],
 				ZIndex = 19,
 				Parent = stage,
 			})
 			local a = math.random() * math.pi * 2
-			local d = math.random(160, 300)
-			local tween = TweenService:Create(piece, TweenInfo.new(0.9, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-				Position = UDim2.new(0.5, math.cos(a) * d, 0.5, math.sin(a) * d),
-				Rotation = piece.Rotation + math.random(-360, 360),
+			local d = math.random(160, 380)
+			local tween = TweenService:Create(piece, TweenInfo.new(1.1, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+				Position = UDim2.new(0.5, math.cos(a) * d, 0.5, math.sin(a) * d + 60),
+				Rotation = piece.Rotation + math.random(-540, 540),
 				BackgroundTransparency = 1,
 			})
 			tween:Play()
@@ -645,6 +540,42 @@ local function spin(content: Frame, ctx: Context)
 				piece:Destroy()
 			end)
 		end
+		-- 지폐가 위로 우수수
+		for _ = 1, 14 do
+			local cash = Ui.new("ImageLabel", {
+				BackgroundTransparency = 1,
+				Image = Icons.Coin,
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.new(0.5, math.random(-80, 80), 0.5, math.random(-20, 40)),
+				Size = UDim2.fromOffset(44, 44),
+				Rotation = math.random(-30, 30),
+				ZIndex = 19,
+				Parent = stage,
+			})
+			local tween = TweenService:Create(cash, TweenInfo.new(0.9 + math.random() * 0.5, Enum.EasingStyle.Back, Enum.EasingDirection.In), {
+				Position = UDim2.new(0.5, math.random(-220, 220), 0, -320),
+				Rotation = math.random(-200, 200),
+				ImageTransparency = 0.3,
+			})
+			task.delay(math.random() * 0.25, function()
+				tween:Play()
+			end)
+			tween.Completed:Once(function()
+				cash:Destroy()
+			end)
+		end
+		-- 번쩍
+		flash.BackgroundTransparency = 0.2
+		TweenService:Create(flash, TweenInfo.new(0.5), { BackgroundTransparency = 1 }):Play()
+	end
+
+	local function shake()
+		local origin = stage.Position
+		for i = 1, 8 do
+			stage.Position = origin + UDim2.fromOffset(math.random(-7, 7), math.random(-7, 7))
+			task.wait(0.03)
+		end
+		stage.Position = origin
 	end
 
 	local function doSpin()
@@ -663,45 +594,46 @@ local function spin(content: Frame, ctx: Context)
 		local index = pickSlice()
 		local center = (index - 0.5) * SLICE_ANGLE
 		local current = wheel.Rotation % 360
-		local final = wheel.Rotation + ((360 - center) - current) % 360 + 360 * 6
+		local final = wheel.Rotation + ((360 - center) - current) % 360 + 360 * 7
 		-- 칸 안에서 살짝 비껴 서게 (딱 가운데만 서면 가짜 같음)
 		final += (math.random() - 0.5) * SLICE_ANGLE * 0.6
 
 		local value = Instance.new("NumberValue")
 		value.Value = wheel.Rotation
 		local lastSlot = math.floor(wheel.Rotation / SLICE_ANGLE)
-		local conn = value.Changed:Connect(function(v)
+		local tickConn = value.Changed:Connect(function(v)
 			wheel.Rotation = v
 			local slot = math.floor(v / SLICE_ANGLE)
 			if slot ~= lastSlot then
 				lastSlot = slot
-				pointer.Rotation = 20
-				TweenService:Create(pointer, TweenInfo.new(0.12, Enum.EasingStyle.Back), { Rotation = 45 }):Play()
+				pointer.Rotation = 15
+				TweenService:Create(pointer, TweenInfo.new(0.14, Enum.EasingStyle.Back), { Rotation = 45 }):Play()
 			end
 		end)
-		local tween = TweenService:Create(value, TweenInfo.new(5, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), { Value = final })
+		local tween = TweenService:Create(value, TweenInfo.new(5.5, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), { Value = final })
 		tween:Play()
 		tween.Completed:Wait()
-		conn:Disconnect()
+		tickConn:Disconnect()
 		value:Destroy()
 		wheel.Rotation = final % 360
 
 		-- 당첨 연출
 		local amount = SPIN_SLICES[index].amount
 		local slotScale = slotLabels[index]:FindFirstChildOfClass("UIScale") :: UIScale
-		TweenService:Create(slotScale, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out, 3, true), { Scale = 1.6 }):Play()
-		confetti()
-		winLabel.Text = `+{Ui.formatNumber(amount)} Cash!`
+		TweenService:Create(slotScale, TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out, 5, true), { Scale = 1.8 }):Play()
+		burst()
+		task.spawn(shake)
+		winLabel.Text = if amount >= 5000 then "JACKPOT!!" else `+{Ui.formatNumber(amount)} Cash!`
 		winLabel.Visible = true
-		winScale.Scale = 0.2
-		TweenService:Create(winScale, TweenInfo.new(0.45, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+		winScale.Scale = 0.1
+		TweenService:Create(winScale, TweenInfo.new(0.5, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1.15 }):Play()
 		ctx.grant("Coins", amount)
-		task.delay(2.2, function()
+		spinning = false
+		task.delay(2.4, function()
 			if not spinning then
 				winLabel.Visible = false
 			end
 		end)
-		spinning = false
 	end
 
 	button.MouseButton1Click:Connect(doSpin)
@@ -802,10 +734,6 @@ end
 return {
 	Index = index,
 	Shop = shop,
-	Daily = daily,
-	Gifts = gifts,
-	Codes = codes,
-	Settings = settings,
 	Spin = spin,
 	Vip = vip,
 	Pets = slots("No pets"),
