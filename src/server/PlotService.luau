@@ -1,12 +1,49 @@
 --!strict
 -- 접속한 플레이어에게 빈 구역을 하나씩 나눠 주고, 이름판/아바타를 표시한다.
 -- 리스폰하면 자기 구역 안에서 태어난다.
+-- 구역 뒤 업그레이드 판(ProximityPrompt)으로 코인을 내고 울타리를 넓힌다 (PlotUpgrades).
+-- TODO: 구역 레벨 DataStore 저장. 지금은 나가면 Lv.1 로 돌아간다.
 
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Plot = require(script.Parent.Lobby.Plot)
+local Currency = require(script.Parent.Currency)
+local Remotes = require(script.Parent.Remotes)
+local PlotUpgrades = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("PlotUpgrades"))
 
 local PlotService = {}
 
 local plotOf: { [Player]: Model } = {}
+
+local function applyLevel(plot: Model, level: number)
+	local info = PlotUpgrades.get(level)
+	if not info then
+		return
+	end
+	local nextInfo = PlotUpgrades.get(level + 1)
+	plot:SetAttribute("Level", level)
+	Plot.setExtra(plot, info.extra, if nextInfo then level + 1 else nil, if nextInfo then nextInfo.cost else nil)
+end
+
+local function tryUpgrade(player: Player, plot: Model)
+	if plotOf[player] ~= plot then
+		return -- 남의 구역
+	end
+	local level = (plot:GetAttribute("Level") :: number?) or 1
+	local nextInfo = PlotUpgrades.get(level + 1)
+	if not nextInfo then
+		Remotes.notify(player, "이미 최대 레벨이에요!")
+		return
+	end
+	if not Currency.spend(player, "Coins", nextInfo.cost) then
+		Remotes.notify(player, `코인이 부족해요! ({nextInfo.cost} 코인 필요)`)
+		return
+	end
+	applyLevel(plot, level + 1)
+	player:SetAttribute("PlotLevel", level + 1)
+	Remotes.notify(player, `구역 확장 완료! Lv.{level + 1}`)
+end
 
 local function sortedPlots(folder: Folder): { Model }
 	local list = {}
@@ -64,12 +101,22 @@ end
 
 function PlotService.start(folder: Folder)
 	local plots = sortedPlots(folder)
+	Remotes.event("Notify") -- 클라이언트가 기다리기 전에 만들어 둔다
+
+	for _, plot in plots do
+		applyLevel(plot, 1)
+		local prompt = plot:FindFirstChild("UpgradePrompt", true) :: ProximityPrompt
+		prompt.Triggered:Connect(function(player)
+			tryUpgrade(player, plot)
+		end)
+	end
 
 	local function assign(player: Player)
 		for _, plot in plots do
 			if plot:GetAttribute("OwnerId") == 0 then
 				plot:SetAttribute("OwnerId", player.UserId)
 				player:SetAttribute("PlotIndex", plot:GetAttribute("Index"))
+				player:SetAttribute("PlotLevel", 1)
 				plotOf[player] = plot
 				setSign(plot, player)
 				break
@@ -91,6 +138,7 @@ function PlotService.start(folder: Folder)
 			plotOf[player] = nil
 			plot:SetAttribute("OwnerId", 0)
 			setSign(plot, nil)
+			applyLevel(plot, 1)
 		end
 	end
 

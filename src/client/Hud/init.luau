@@ -137,8 +137,8 @@ function Hud.mount()
 	})
 	responsive(topBar)
 
-	-- 데모용 재화. 실제로는 서버가 leaderstats / DataStore 로 관리해야 한다.
-	local balances = { Coins = 0, Gems = 0 }
+	-- 재화는 서버가 플레이어 Attribute("Coins", "Gems")로 들고 있다 (Currency.luau)
+	local remotes = ReplicatedStorage:WaitForChild("Remotes")
 	local amountLabels: { [string]: TextLabel } = {}
 
 	local openPanel: (id: string) -> ()
@@ -186,17 +186,32 @@ function Hud.mount()
 	currencyPill("Gems", Icons.Gem, Color3.fromRGB(130, 220, 255), 2)
 
 	local currencyNames = { Coins = "코인", Gems = "젬" }
-	local function grant(currency: string, amount: number)
-		balances[currency] = (balances[currency] or 0) + amount
-		local label = amountLabels[currency]
-		if label then
-			label.Text = Ui.formatNumber(balances[currency])
-			local scale = label:FindFirstChildOfClass("UIScale") or Ui.new("UIScale", { Parent = label })
-			scale.Scale = 1.35
-			TweenService:Create(scale, TweenInfo.new(0.3, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+	-- 잔액이 바뀌면 숫자 갱신 + 통통 튀는 효과
+	for currency, label in amountLabels do
+		local last: number? = nil
+		local function refresh()
+			local value = (player:GetAttribute(currency) :: number?) or 0
+			label.Text = Ui.formatNumber(value)
+			if last ~= nil and value ~= last then
+				local scale = label:FindFirstChildOfClass("UIScale") or Ui.new("UIScale", { Parent = label })
+				scale.Scale = 1.35
+				TweenService:Create(scale, TweenInfo.new(0.3, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+			end
+			last = value
 		end
+		player:GetAttributeChangedSignal(currency):Connect(refresh)
+		refresh()
+	end
+
+	-- TODO: 보상 판정이 클라이언트 데모라 서버에 지급을 요청한다 (Currency.luau 참고)
+	local demoGrant = remotes:WaitForChild("DemoGrant") :: RemoteEvent
+	local function grant(currency: string, amount: number)
+		demoGrant:FireServer(currency, amount)
 		toast(`+{Ui.formatNumber(amount)} {currencyNames[currency] or currency}!`)
 	end
+	;(remotes:WaitForChild("Notify") :: RemoteEvent).OnClientEvent:Connect(function(message: string)
+		toast(message)
+	end)
 
 	-------------------------------------------------- 메뉴 버튼
 	local badges: { [string]: GuiObject } = {}

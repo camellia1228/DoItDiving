@@ -11,6 +11,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Build = require(script.Build)
 local Plot = require(script.Plot)
 local DiveZones = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("DiveZones"))
+local PlotUpgrades = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("PlotUpgrades"))
 
 local C = Build.Colors
 
@@ -19,7 +20,7 @@ local Lobby = {}
 Lobby.PLOT_COUNT = 6
 Lobby.HALF_X = 150 -- 광장 가로 절반
 Lobby.HALF_Z = 60 -- 광장 중심에서 남쪽 끝까지 (구역 앞쪽 위치 기준)
-Lobby.BACK_SPACE = 40 -- 구역 울타리 뒤 확장 공간 (울타리 업그레이드용)
+Lobby.BACK_SPACE = PlotUpgrades.maxExtra() + 6 -- 구역 울타리 뒤 확장 공간 (최대 업그레이드 + 여유)
 Lobby.TILE = 10 -- 잔디 체크무늬 한 칸
 Lobby.TIER_DEPTH = 16
 Lobby.TIER_HEIGHT = 10
@@ -99,32 +100,9 @@ local function buildPlots(folder: Folder): Folder
 	local step = Plot.SIZE + gap
 	local startX = -(Lobby.PLOT_COUNT - 1) * step / 2
 	local z = plotFrontZ() - Plot.SIZE / 2
-	-- 울타리 뒤 확장 공간: 나중에 업그레이드하면 구역이 여기까지 커진다
-	local expandDepth = Lobby.BACK_SPACE - 6
-	local backZ = z - Plot.SIZE / 2
+	-- 울타리 뒤 확장 공간: 업그레이드하면 구역이 여기까지 커진다 (PlotUpgrades)
 	for i = 1, Lobby.PLOT_COUNT do
-		local x = startX + (i - 1) * step
-		Plot.build(plots, i, Vector3.new(x, 0, z))
-		local model = plots:FindFirstChild(`Plot{i}`)
-		local area = Build.box(
-			model or plots,
-			"ExpansionArea",
-			Vector3.new(x - Plot.SIZE / 2, 0, backZ - expandDepth),
-			Vector3.new(x + Plot.SIZE / 2, 0.08, backZ),
-			C.Sand
-		)
-		area.Transparency = 0.45
-		area.CanCollide = false
-		area:SetAttribute("Depth", expandDepth)
-		local label = Build.part({
-			Name = "ExpansionLabel",
-			Size = Vector3.new(30, 0.1, 8),
-			CFrame = CFrame.new(x, 0.12, backZ - expandDepth / 2),
-			Transparency = 1,
-			CanCollide = false,
-			Parent = area,
-		})
-		Build.text(label, Enum.NormalId.Top, "확장 구역")
+		Plot.build(plots, i, Vector3.new(startX + (i - 1) * step, 0, z), PlotUpgrades.maxExtra())
 	end
 	return plots
 end

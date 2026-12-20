@@ -4,28 +4,16 @@
 --   Lobby → 내 구역 스폰 지점 (없으면 광장 스폰)
 
 local Players = game:GetService("Players")
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local PlotService = require(script.Parent.PlotService)
+local Remotes = require(script.Parent.Remotes)
 
 local TeleportService = {}
 
 local COOLDOWN = 1
 
 local function getRemote(): RemoteEvent
-	local folder = ReplicatedStorage:FindFirstChild("Remotes")
-	if not folder then
-		folder = Instance.new("Folder")
-		folder.Name = "Remotes"
-		folder.Parent = ReplicatedStorage
-	end
-	local remote = folder:FindFirstChild("Teleport")
-	if not remote then
-		remote = Instance.new("RemoteEvent")
-		remote.Name = "Teleport"
-		remote.Parent = folder
-	end
-	return remote :: RemoteEvent
+	return Remotes.event("Teleport")
 end
 
 local function diveCFrame(): CFrame?

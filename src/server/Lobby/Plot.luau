@@ -67,39 +67,130 @@ local function makeBillboard(adornee: BasePart): BillboardGui
 	return gui
 end
 
-function Plot.build(parent: Instance, index: number, center: Vector3): Model
+-- 확장되는 부분(바닥, 옆/뒤 울타리, 남은 확장 구역 표시, 업그레이드 판)을 extra 길이에 맞춰 다시 짓는다.
+-- 앞쪽(입구, 이름판, 스폰 지점)은 그대로 둔다.
+--   extra    : 기본 크기보다 뒤로 늘어난 길이
+--   nextCost : 다음 단계 비용 (nil 이면 최대 단계)
+function Plot.setExtra(model: Model, extra: number, nextLevel: number?, nextCost: number?)
+	local center = model:GetAttribute("Center") :: Vector3
+	local maxExtra = model:GetAttribute("MaxExtra") :: number
+	local index = model:GetAttribute("Index") :: number
+	local half = Plot.SIZE / 2
+	local fenceColor = FENCE_COLORS[(index - 1) % #FENCE_COLORS + 1]
+
+	local old = model:FindFirstChild("Expandable")
+	if old then
+		old:Destroy()
+	end
+	local folder = Instance.new("Folder")
+	folder.Name = "Expandable"
+
+	local y = center.Y + 0.4
+	local function at(x: number, z: number): Vector3
+		return Vector3.new(center.X + x, y, center.Z + z)
+	end
+	local backZ = -half - extra -- center 기준 뒤쪽 끝
+
+	-- 바닥
+	Build.box(
+		folder,
+		"Floor",
+		center + Vector3.new(-half, 0, backZ),
+		center + Vector3.new(half, 0.4, half),
+		if index % 2 == 0 then C.GrassLight else C.Grass
+	)
+
+	-- 뒤/옆 울타리
+	local fence = Instance.new("Folder")
+	fence.Name = "Fence"
+	fence.Parent = folder
+	Build.fence(fence, at(-half, backZ), at(half, backZ), fenceColor)
+	Build.fence(fence, at(-half, backZ), at(-half, half), fenceColor)
+	Build.fence(fence, at(half, backZ), at(half, half), fenceColor)
+
+	-- 아직 안 산 확장 구역 표시
+	local remaining = maxExtra - extra
+	if remaining > 0.5 then
+		local area = Build.box(
+			folder,
+			"ExpansionArea",
+			center + Vector3.new(-half, 0, -half - maxExtra),
+			center + Vector3.new(half, 0.08, backZ - 1),
+			C.Sand
+		)
+		area.Transparency = 0.45
+		area.CanCollide = false
+		if remaining >= 8 then
+			local label = Build.part({
+				Name = "ExpansionLabel",
+				Size = Vector3.new(30, 0.1, math.min(8, remaining - 2)),
+				CFrame = CFrame.new(center + Vector3.new(0, 0.12, backZ - remaining / 2)),
+				Transparency = 1,
+				CanCollide = false,
+				Parent = area,
+			})
+			Build.text(label, Enum.NormalId.Top, "확장 구역")
+		end
+	end
+
+	-- 업그레이드 판: 뒤 울타리 바로 안쪽, 입구를 바라봄
+	local sign = model:FindFirstChild("UpgradeSign") :: BasePart
+	sign.CFrame = CFrame.new(at(0, backZ + 2.5) + Vector3.new(0, 4.2, 0))
+	local text = sign:FindFirstChild("Label", true) :: TextLabel
+	local prompt = sign:FindFirstChildOfClass("ProximityPrompt") :: ProximityPrompt
+	if nextLevel and nextCost then
+		text.Text = `구역 확장\nLv.{nextLevel} · {nextCost} 코인`
+		prompt.ObjectText = `구역 확장 Lv.{nextLevel}`
+		prompt.ActionText = `{nextCost} 코인`
+	else
+		text.Text = "구역 확장\n최대 레벨!"
+		prompt.ObjectText = "구역 확장"
+		prompt.ActionText = "최대 레벨"
+	end
+
+	folder.Parent = model
+end
+
+function Plot.build(parent: Instance, index: number, center: Vector3, maxExtra: number): Model
 	local model = Instance.new("Model")
 	model.Name = `Plot{index}`
 	model:SetAttribute("Index", index)
 	model:SetAttribute("OwnerId", 0)
+	model:SetAttribute("Center", center)
+	model:SetAttribute("MaxExtra", maxExtra)
+	model:SetAttribute("Level", 1)
 
 	local half = Plot.SIZE / 2
 	local gate = Plot.GATE_WIDTH / 2
 	local fenceColor = FENCE_COLORS[(index - 1) % #FENCE_COLORS + 1]
 
-	-- 바닥
-	Build.box(
-		model,
-		"Floor",
-		center + Vector3.new(-half, 0, -half),
-		center + Vector3.new(half, 0.4, half),
-		if index % 2 == 0 then C.GrassLight else C.Grass
-	)
-	model.PrimaryPart = model:FindFirstChild("Floor") :: BasePart
-
-	-- 울타리 (앞쪽은 입구를 비운다)
+	-- 앞쪽 울타리 (입구를 비운다). 옆/뒤는 Plot.setExtra 가 만든다.
 	local fence = Instance.new("Folder")
-	fence.Name = "Fence"
+	fence.Name = "FrontFence"
 	fence.Parent = model
 	local y = center.Y + 0.4
 	local function at(x: number, z: number): Vector3
 		return Vector3.new(center.X + x, y, center.Z + z)
 	end
-	Build.fence(fence, at(-half, -half), at(half, -half), fenceColor)
-	Build.fence(fence, at(-half, -half), at(-half, half), fenceColor)
-	Build.fence(fence, at(half, -half), at(half, half), fenceColor)
 	Build.fence(fence, at(-half, half), at(-gate, half), fenceColor)
 	Build.fence(fence, at(gate, half), at(half, half), fenceColor)
+
+	-- 업그레이드 판 (위치/글씨는 setExtra 에서)
+	local sign = Build.part({
+		Name = "UpgradeSign",
+		Size = Vector3.new(12, 4.4, 0.6),
+		Color = C.WoodLight,
+		Parent = model,
+	})
+	local label = Build.text(sign, Enum.NormalId.Back, "")
+	label.Name = "Label"
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.Name = "UpgradePrompt"
+	prompt.HoldDuration = 0.3
+	prompt.MaxActivationDistance = 12
+	prompt.RequiresLineOfSight = false
+	prompt.Enabled = false -- 주인 화면에서만 켠다 (클라이언트 PlotPrompts)
+	prompt.Parent = sign
 
 	-- 입구 문틀 + 주인 이름판
 	for _, x in { -gate, gate } do
@@ -120,6 +211,7 @@ function Plot.build(parent: Instance, index: number, center: Vector3): Model
 	})
 	Build.text(board, Enum.NormalId.Back, "빈 자리").Name = "OwnerName"
 	makeBillboard(board)
+	model.PrimaryPart = board
 
 	-- 주인이 리스폰되는 위치 (구역 안, 광장을 바라봄)
 	Build.part({
@@ -133,6 +225,7 @@ function Plot.build(parent: Instance, index: number, center: Vector3): Model
 		Parent = model,
 	})
 
+	Plot.setExtra(model, 0)
 	model.Parent = parent
 	return model
 end
