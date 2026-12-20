@@ -1,0 +1,9 @@
+# Project place file (built by `rojo build`)
+/DoItDiving.rbxl
+/DoItDiving.rbxlx
+
+# Roblox Studio lock files
+*.rbxl.lock
+*.rbxlx.lock
+
+sourcemap.json
