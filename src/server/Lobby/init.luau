@@ -10,6 +10,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Build = require(script.Build)
 local Plot = require(script.Plot)
+local SpinWheel = require(script.SpinWheel)
 local DiveZones = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("DiveZones"))
 local PlotUpgrades = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("PlotUpgrades"))
 
@@ -192,6 +193,9 @@ local function buildShore(folder: Folder)
 	local divePad = Build.box(pier, "DivePad", Vector3.new(-5, 0.6, pierEnd - 10), Vector3.new(5, 0.8, pierEnd - 2), C.Glow, Enum.Material.Neon)
 	divePad.CanCollide = false
 	pier.Parent = folder
+
+	-- 대형 행운 룰렛: 해변 가운데에서 살짝 오른쪽 (광장에서 바다를 볼 때 오른쪽 = -X)
+	SpinWheel.build(folder, Vector3.new(-40, 0, (hz + seaZ) / 2))
 end
 
 function Lobby.build(): Folder

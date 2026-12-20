@@ -1,7 +1,7 @@
 --!strict
 -- 양산형 시뮬레이터 스타일 HUD
 --   왼쪽: 큰 상점/인덱스 버튼 + 아래 작은 버튼 2열 (선물, 일일보상, 코드, 설정)
---   오른쪽: 큰 펫 버튼 + 룰렛, VIP
+--   오른쪽: 큰 펫 버튼 + VIP  (룰렛은 해변의 대형 룰렛을 눌러서 연다)
 --   위쪽: 코인 표시 (+ 누르면 상점)
 --   아래 가운데: 다이빙! / 로비로 순간이동 버튼
 --   버튼을 누르면 가운데에 창이 뜬다. 창 내용은 Panels.luau.
@@ -47,7 +47,6 @@ local LEFT_BUTTONS: { MenuButton } = {
 }
 
 local RIGHT_BUTTONS: { MenuButton } = {
-	{ id = "Spin", title = "Spin", icon = Icons.Spin, top = Color3.fromRGB(255, 160, 40), bottom = Color3.fromRGB(240, 55, 25) },
 	{ id = "Vip", title = "VIP", icon = Icons.Crown, top = Color3.fromRGB(255, 240, 70), bottom = Color3.fromRGB(245, 150, 0) },
 }
 
@@ -68,6 +67,9 @@ local BIG_SIZE = 96
 local GAP = 8
 
 local Hud = {}
+
+-- mount() 가 끝나면 진짜 창 열기 함수로 바뀐다
+Hud.open = function(_id: string) end
 
 function Hud.mount()
 	local player = Players.LocalPlayer
@@ -543,6 +545,12 @@ function Hud.mount()
 
 	closeButton.MouseButton1Click:Connect(closePanel)
 	backdrop.MouseButton1Click:Connect(closePanel)
+	-- 맵 위 물건(해변 룰렛 등)이 창을 열 수 있게
+	Hud.open = function(id: string)
+		if currentId ~= id then
+			openPanel(id)
+		end
+	end
 
 	-------------------------------------------------- 다이빙 / 로비로 버튼 (아래 가운데)
 	local travelHolder = Ui.new("Frame", {
