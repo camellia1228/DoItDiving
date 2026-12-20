@@ -33,16 +33,16 @@ local function tryUpgrade(player: Player, plot: Model)
 	local level = (plot:GetAttribute("Level") :: number?) or 1
 	local nextInfo = PlotUpgrades.get(level + 1)
 	if not nextInfo then
-		Remotes.notify(player, "이미 최대 레벨이에요!")
+		Remotes.notify(player, "Already at max level!")
 		return
 	end
 	if not Currency.spend(player, "Coins", nextInfo.cost) then
-		Remotes.notify(player, `코인이 부족해요! ({nextInfo.cost} 코인 필요)`)
+		Remotes.notify(player, `Not enough Cash! (Need {nextInfo.cost})`)
 		return
 	end
 	applyLevel(plot, level + 1)
 	player:SetAttribute("PlotLevel", level + 1)
-	Remotes.notify(player, `구역 확장 완료! Lv.{level + 1}`)
+	Remotes.notify(player, `Plot expanded! Lv.{level + 1}`)
 end
 
 local function sortedPlots(folder: Folder): { Model }
@@ -66,7 +66,7 @@ local function setSign(plot: Model, player: Player?)
 	local income = info:FindFirstChild("Income") :: TextLabel
 
 	if not player then
-		nameLabel.Text = "빈 자리"
+		nameLabel.Text = "Empty"
 		avatar.Visible = false
 		avatar.Image = ""
 		income.Text = ""

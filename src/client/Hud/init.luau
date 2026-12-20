@@ -21,33 +21,33 @@ local C = Ui.Colors
 type MenuButton = { id: string, title: string, icon: string, top: Color3, bottom: Color3 }
 
 local LEFT_BUTTONS: { MenuButton } = {
-	{ id = "Shop", title = "상점", icon = Icons.Shop, top = Color3.fromRGB(255, 210, 60), bottom = Color3.fromRGB(255, 150, 20) },
-	{ id = "Gifts", title = "선물", icon = Icons.Gift, top = Color3.fromRGB(255, 120, 200), bottom = Color3.fromRGB(230, 60, 150) },
-	{ id = "Daily", title = "출석", icon = Icons.Calendar, top = Color3.fromRGB(90, 190, 255), bottom = Color3.fromRGB(40, 120, 240) },
-	{ id = "Pets", title = "펫", icon = Icons.Paw, top = Color3.fromRGB(120, 230, 110), bottom = Color3.fromRGB(50, 170, 60) },
-	{ id = "Inventory", title = "가방", icon = Icons.Backpack, top = Color3.fromRGB(230, 170, 110), bottom = Color3.fromRGB(180, 110, 60) },
-	{ id = "Rebirth", title = "환생", icon = Icons.Rebirth, top = Color3.fromRGB(190, 120, 255), bottom = Color3.fromRGB(130, 60, 220) },
-	{ id = "Codes", title = "코드", icon = Icons.Codes, top = Color3.fromRGB(80, 230, 210), bottom = Color3.fromRGB(20, 170, 160) },
-	{ id = "Settings", title = "설정", icon = Icons.Settings, top = Color3.fromRGB(190, 195, 210), bottom = Color3.fromRGB(120, 125, 145) },
+	{ id = "Shop", title = "Shop", icon = Icons.Shop, top = Color3.fromRGB(255, 210, 60), bottom = Color3.fromRGB(255, 150, 20) },
+	{ id = "Gifts", title = "Gifts", icon = Icons.Gift, top = Color3.fromRGB(255, 120, 200), bottom = Color3.fromRGB(230, 60, 150) },
+	{ id = "Daily", title = "Daily", icon = Icons.Calendar, top = Color3.fromRGB(90, 190, 255), bottom = Color3.fromRGB(40, 120, 240) },
+	{ id = "Pets", title = "Pets", icon = Icons.Paw, top = Color3.fromRGB(120, 230, 110), bottom = Color3.fromRGB(50, 170, 60) },
+	{ id = "Inventory", title = "Bag", icon = Icons.Backpack, top = Color3.fromRGB(230, 170, 110), bottom = Color3.fromRGB(180, 110, 60) },
+	{ id = "Rebirth", title = "Rebirth", icon = Icons.Rebirth, top = Color3.fromRGB(190, 120, 255), bottom = Color3.fromRGB(130, 60, 220) },
+	{ id = "Codes", title = "Codes", icon = Icons.Codes, top = Color3.fromRGB(80, 230, 210), bottom = Color3.fromRGB(20, 170, 160) },
+	{ id = "Settings", title = "Settings", icon = Icons.Settings, top = Color3.fromRGB(190, 195, 210), bottom = Color3.fromRGB(120, 125, 145) },
 }
 
 local RIGHT_BUTTONS: { MenuButton } = {
-	{ id = "Spin", title = "룰렛", icon = Icons.Spin, top = Color3.fromRGB(255, 140, 90), bottom = Color3.fromRGB(235, 70, 40) },
-	{ id = "Quests", title = "퀘스트", icon = Icons.Quest, top = Color3.fromRGB(110, 220, 255), bottom = Color3.fromRGB(40, 160, 220) },
+	{ id = "Spin", title = "Spin", icon = Icons.Spin, top = Color3.fromRGB(255, 140, 90), bottom = Color3.fromRGB(235, 70, 40) },
+	{ id = "Quests", title = "Quests", icon = Icons.Quest, top = Color3.fromRGB(110, 220, 255), bottom = Color3.fromRGB(40, 160, 220) },
 	{ id = "Vip", title = "VIP", icon = Icons.Crown, top = Color3.fromRGB(255, 225, 80), bottom = Color3.fromRGB(240, 165, 20) },
 }
 
 local PANEL_TITLES: { [string]: string } = {
-	Shop = "상점",
-	Gifts = "접속 선물",
-	Daily = "출석 보상",
-	Pets = "펫",
-	Inventory = "가방",
-	Rebirth = "환생",
-	Codes = "코드",
-	Settings = "설정",
-	Spin = "행운의 룰렛",
-	Quests = "퀘스트",
+	Shop = "Shop",
+	Gifts = "Playtime Gifts",
+	Daily = "Daily Rewards",
+	Pets = "Pets",
+	Inventory = "Inventory",
+	Rebirth = "Rebirth",
+	Codes = "Codes",
+	Settings = "Settings",
+	Spin = "Lucky Spin",
+	Quests = "Quests",
 	Vip = "VIP",
 }
 
@@ -184,7 +184,7 @@ function Hud.mount()
 	end
 	currencyPill("Coins", Icons.Coin, Color3.fromRGB(255, 225, 90), 1)
 
-	local currencyNames = { Coins = "코인" }
+	local currencyNames = { Coins = "Cash" }
 	-- 잔액이 바뀌면 숫자 갱신 + 통통 튀는 효과
 	for currency, label in amountLabels do
 		local last: number? = nil
@@ -472,7 +472,7 @@ function Hud.mount()
 		Parent = travelButton,
 	})
 	local travelLabel = Ui.label({
-		Text = "다이빙!",
+		Text = "Dive!",
 		Position = UDim2.fromOffset(72, 8),
 		Size = UDim2.new(1, -84, 1, -16),
 		Parent = travelButton,
@@ -483,11 +483,11 @@ function Hud.mount()
 	local inSea = false
 	local function refreshTravel()
 		if inSea then
-			travelLabel.Text = "로비로"
+			travelLabel.Text = "Lobby"
 			travelIcon.Image = Icons.Home
 			Ui.setButtonColor(travelButton, C.Green, C.GreenDark)
 		else
-			travelLabel.Text = "다이빙!"
+			travelLabel.Text = "Dive!"
 			travelIcon.Image = Icons.Wave
 			Ui.setButtonColor(travelButton, Color3.fromRGB(90, 200, 255), Color3.fromRGB(30, 110, 230))
 		end

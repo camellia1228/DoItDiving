@@ -64,12 +64,12 @@ end
 ---------------------------------------------------------------- 상점
 
 local SHOP_ITEMS = {
-	{ icon = Icons.Coin, name = "코인 1,000", price = "R$ 49" },
-	{ icon = Icons.Coin, name = "코인 10,000", price = "R$ 199" },
-	{ icon = Icons.Coin, name = "코인 50,000", price = "R$ 499" },
-	{ icon = Icons.Coin, name = "코인 2배", price = "R$ 149", tag = "x2" },
-	{ icon = Icons.Settings, name = "자동 수집", price = "R$ 299", tag = "AUTO" },
-	{ icon = Icons.Backpack, name = "가방 확장", price = "R$ 99", tag = "+50" },
+	{ icon = Icons.Coin, name = "1,000 Cash", price = "R$ 49" },
+	{ icon = Icons.Coin, name = "10,000 Cash", price = "R$ 199" },
+	{ icon = Icons.Coin, name = "50,000 Cash", price = "R$ 499" },
+	{ icon = Icons.Coin, name = "2x Cash", price = "R$ 149", tag = "x2" },
+	{ icon = Icons.Settings, name = "Auto Collect", price = "R$ 299", tag = "AUTO" },
+	{ icon = Icons.Backpack, name = "Bigger Bag", price = "R$ 99", tag = "+50" },
 	{ icon = Icons.Crown, name = "VIP", price = "R$ 399" },
 }
 
@@ -104,7 +104,7 @@ local function shop(content: Frame, ctx: Context)
 		}, C.Green, C.GreenDark, item.price)
 		buy.MouseButton1Click:Connect(function()
 			-- TODO: MarketplaceService:PromptProductPurchase / PromptGamePassPurchase 로 교체
-			ctx.toast(`'{item.name}' 상품은 아직 연결되지 않았어요`)
+			ctx.toast(`'{item.name}' isn't available yet`)
 		end)
 	end
 end
@@ -112,13 +112,13 @@ end
 ---------------------------------------------------------------- 일일 보상
 
 local DAILY = {
-	{ Icons.Coin, "코인 100", "Coins", 100 },
-	{ Icons.Coin, "코인 250", "Coins", 250 },
-	{ Icons.Coin, "코인 300", "Coins", 300 },
-	{ Icons.Coin, "코인 500", "Coins", 500 },
-	{ Icons.Coin, "코인 750", "Coins", 750 },
-	{ Icons.Coin, "코인 1,000", "Coins", 1000 },
-	{ Icons.Gift, "코인 3,000", "Coins", 3000 },
+	{ Icons.Coin, "100 Cash", "Coins", 100 },
+	{ Icons.Coin, "250 Cash", "Coins", 250 },
+	{ Icons.Coin, "300 Cash", "Coins", 300 },
+	{ Icons.Coin, "500 Cash", "Coins", 500 },
+	{ Icons.Coin, "750 Cash", "Coins", 750 },
+	{ Icons.Coin, "1,000 Cash", "Coins", 1000 },
+	{ Icons.Gift, "3,000 Cash", "Coins", 3000 },
 }
 
 local function daily(content: Frame, ctx: Context)
@@ -143,7 +143,7 @@ local function daily(content: Frame, ctx: Context)
 	for day, reward in DAILY do
 		local c = card(grid, day, if day == today then Color3.fromRGB(255, 240, 160) else C.Card)
 		Ui.label({
-			Text = `{day}일차`,
+			Text = `Day {day}`,
 			Position = UDim2.fromOffset(0, 6),
 			Size = UDim2.new(1, 0, 0, 22),
 			Parent = c,
@@ -158,7 +158,7 @@ local function daily(content: Frame, ctx: Context)
 			Parent = c,
 		}, 18)
 		checks[day] = Ui.label({
-			Text = "받음!",
+			Text = "Claimed!",
 			TextColor3 = C.Text,
 			Visible = false,
 			Size = UDim2.fromScale(1, 1),
@@ -176,18 +176,18 @@ local function daily(content: Frame, ctx: Context)
 		Position = UDim2.fromScale(0.5, 1),
 		Size = UDim2.fromOffset(220, 48),
 		Parent = content,
-	}, C.Green, C.GreenDark, "오늘 보상 받기!")
+	}, C.Green, C.GreenDark, "Claim Today's Reward!")
 
 	claim.MouseButton1Click:Connect(function()
 		if claimed then
-			ctx.toast("내일 다시 와 주세요!")
+			ctx.toast("Come back tomorrow!")
 			return
 		end
 		claimed = true
 		local reward = DAILY[today]
 		ctx.grant(reward[3], reward[4])
 		checks[today].Visible = true
-		claim.Label.Text = "내일 또 만나요"
+		claim.Label.Text = "See you tomorrow"
 		Ui.setButtonColor(claim, C.Gray, Color3.fromRGB(130, 135, 150))
 		ctx.setBadge("Daily", false)
 	end)
@@ -197,12 +197,12 @@ end
 ---------------------------------------------------------------- 접속 선물 (플레이타임 보상)
 
 local GIFTS = {
-	{ minutes = 1, icon = Icons.Coin, text = "코인 200", reward = { "Coins", 200 } },
-	{ minutes = 3, icon = Icons.Coin, text = "코인 300", reward = { "Coins", 300 } },
-	{ minutes = 5, icon = Icons.Coin, text = "코인 500", reward = { "Coins", 500 } },
-	{ minutes = 10, icon = Icons.Coin, text = "코인 1,000", reward = { "Coins", 1000 } },
-	{ minutes = 15, icon = Icons.Coin, text = "코인 2,000", reward = { "Coins", 2000 } },
-	{ minutes = 20, icon = Icons.Gift, text = "코인 5,000", reward = { "Coins", 5000 } },
+	{ minutes = 1, icon = Icons.Coin, text = "200 Cash", reward = { "Coins", 200 } },
+	{ minutes = 3, icon = Icons.Coin, text = "300 Cash", reward = { "Coins", 300 } },
+	{ minutes = 5, icon = Icons.Coin, text = "500 Cash", reward = { "Coins", 500 } },
+	{ minutes = 10, icon = Icons.Coin, text = "1,000 Cash", reward = { "Coins", 1000 } },
+	{ minutes = 15, icon = Icons.Coin, text = "2,000 Cash", reward = { "Coins", 2000 } },
+	{ minutes = 20, icon = Icons.Gift, text = "5,000 Cash", reward = { "Coins", 5000 } },
 }
 
 local function gifts(content: Frame, ctx: Context)
@@ -247,11 +247,11 @@ local function gifts(content: Frame, ctx: Context)
 				local button = buttons[i]
 				local remaining = gift.minutes * 60 - elapsed
 				if claimed[i] then
-					button.Label.Text = "받음"
+					button.Label.Text = "Claimed"
 					Ui.setButtonColor(button, C.Gray, Color3.fromRGB(130, 135, 150))
 				elseif remaining <= 0 then
 					anyReady = true
-					button.Label.Text = "받기!"
+					button.Label.Text = "Claim!"
 					Ui.setButtonColor(button, C.Green, C.GreenDark)
 				else
 					button.Label.Text = string.format("%d:%02d", remaining // 60, math.floor(remaining % 60))
@@ -273,7 +273,7 @@ local CODES = {
 
 local function codes(content: Frame, ctx: Context)
 	Ui.label({
-		Text = "코드를 입력하고 보상을 받으세요!",
+		Text = "Enter a code to get rewards!",
 		TextColor3 = C.TextDark,
 		Position = UDim2.fromScale(0, 0.12),
 		Size = UDim2.new(1, 0, 0, 30),
@@ -284,7 +284,7 @@ local function codes(content: Frame, ctx: Context)
 		Position = UDim2.fromScale(0.5, 0.45),
 		Size = UDim2.fromOffset(360, 56),
 		BackgroundColor3 = C.Card,
-		PlaceholderText = "코드 입력...",
+		PlaceholderText = "Enter code...",
 		PlaceholderColor3 = C.Gray,
 		Text = "",
 		TextColor3 = C.TextDark,
@@ -302,14 +302,14 @@ local function codes(content: Frame, ctx: Context)
 		Position = UDim2.fromScale(0.5, 0.75),
 		Size = UDim2.fromOffset(200, 50),
 		Parent = content,
-	}, C.Green, C.GreenDark, "사용하기")
+	}, C.Green, C.GreenDark, "Redeem")
 	redeem.MouseButton1Click:Connect(function()
 		local code = string.upper((box.Text:gsub("%s", "")))
 		local reward = CODES[code]
 		if not reward then
-			ctx.toast("잘못된 코드예요")
+			ctx.toast("Invalid code")
 		elseif used[code] then
-			ctx.toast("이미 사용한 코드예요")
+			ctx.toast("Code already used")
 		else
 			used[code] = true
 			ctx.grant(reward[1], reward[2])
@@ -332,7 +332,7 @@ local function settings(content: Frame, _ctx: Context)
 			SortOrder = Enum.SortOrder.LayoutOrder,
 		}),
 	})
-	local options = { "배경 음악", "효과음", "다른 플레이어 숨기기", "저사양 모드" }
+	local options = { "Music", "Sound Effects", "Hide Other Players", "Low Graphics" }
 	for i, name in options do
 		local row = card(list, i)
 		row.Size = UDim2.new(1, -20, 0, 60)
@@ -350,9 +350,9 @@ local function settings(content: Frame, _ctx: Context)
 			Position = UDim2.new(1, -12, 0.5, 0),
 			Size = UDim2.fromOffset(100, 40),
 			Parent = row,
-		}, C.Green, C.GreenDark, "켜짐")
+		}, C.Green, C.GreenDark, "On")
 		local function refresh()
-			toggle.Label.Text = if on then "켜짐" else "꺼짐"
+			toggle.Label.Text = if on then "On" else "Off"
 			if on then
 				Ui.setButtonColor(toggle, C.Green, C.GreenDark)
 			else
@@ -373,7 +373,7 @@ end
 local function rebirth(content: Frame, ctx: Context)
 	icon(content, Icons.Rebirth, UDim2.fromScale(0.5, 0.22), UDim2.fromOffset(100, 100))
 	Ui.label({
-		Text = "코인 1,000,000 을 모으면 환생할 수 있어요\n환생하면 코인이 초기화되고 영구 배율 +50%!",
+		Text = "Collect 1,000,000 Cash to rebirth!\nRebirthing resets your Cash but gives a permanent +50% boost!",
 		TextColor3 = C.TextDark,
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.55),
@@ -385,18 +385,18 @@ local function rebirth(content: Frame, ctx: Context)
 		Position = UDim2.fromScale(0.5, 0.95),
 		Size = UDim2.fromOffset(220, 50),
 		Parent = content,
-	}, Color3.fromRGB(190, 110, 255), Color3.fromRGB(140, 60, 220), "환생하기")
+	}, Color3.fromRGB(190, 110, 255), Color3.fromRGB(140, 60, 220), "Rebirth")
 	button.MouseButton1Click:Connect(function()
-		ctx.toast("코인이 부족해요!")
+		ctx.toast("Not enough Cash!")
 	end)
 end
 
 ---------------------------------------------------------------- 퀘스트
 
 local QUESTS = {
-	{ "물고기 10마리 잡기", 3, 10, "코인 300" },
-	{ "수심 50m 도달하기", 22, 50, "코인 500" },
-	{ "보물상자 3개 열기", 0, 3, "코인 1,000" },
+	{ "Catch 10 fish", 3, 10, "300 Cash" },
+	{ "Reach 50m deep", 22, 50, "500 Cash" },
+	{ "Open 3 treasure chests", 0, 3, "1,000 Cash" },
 }
 
 local function quests(content: Frame, _ctx: Context)
@@ -423,7 +423,7 @@ local function quests(content: Frame, _ctx: Context)
 			Parent = row,
 		}, 24)
 		Ui.label({
-			Text = `보상: {q[4]}`,
+			Text = `Reward: {q[4]}`,
 			TextXAlignment = Enum.TextXAlignment.Right,
 			AnchorPoint = Vector2.new(1, 0),
 			Position = UDim2.new(1, -16, 0, 8),
@@ -467,19 +467,19 @@ local function spin(content: Frame, ctx: Context)
 		Position = UDim2.fromScale(0.5, 0.95),
 		Size = UDim2.fromOffset(240, 52),
 		Parent = content,
-	}, Color3.fromRGB(255, 120, 80), Color3.fromRGB(230, 70, 40), "무료 스핀 (1회)")
+	}, Color3.fromRGB(255, 120, 80), Color3.fromRGB(230, 70, 40), "Free Spin (1)")
 	local spinning = false
 	button.MouseButton1Click:Connect(function()
 		if spinning then
 			return
 		end
 		if spins <= 0 then
-			ctx.toast("스핀이 없어요! 상점에서 더 구매하세요")
+			ctx.toast("No spins left! Get more in the Shop")
 			return
 		end
 		spinning = true
 		spins -= 1
-		button.Label.Text = `무료 스핀 ({spins}회)`
+		button.Label.Text = `Free Spin ({spins})`
 		for i = 1, 24 do
 			wheel.Rotation += 15 + i
 			task.wait(0.03 + i * 0.004)
@@ -496,10 +496,10 @@ end
 
 local function vip(content: Frame, ctx: Context)
 	local perks = {
-		{ Icons.Crown, "이름 옆 VIP 태그" },
-		{ Icons.Coin, "코인 획득 +50%" },
-		{ Icons.Spin, "매일 룰렛 무료 스핀 +1" },
-		{ Icons.Gift, "VIP 전용 선물 상자" },
+		{ Icons.Crown, "VIP tag next to your name" },
+		{ Icons.Coin, "+50% Cash" },
+		{ Icons.Spin, "+1 free spin every day" },
+		{ Icons.Gift, "VIP-only gift chest" },
 	}
 	for i, perk in perks do
 		local y = 10 + (i - 1) * 50
@@ -518,10 +518,10 @@ local function vip(content: Frame, ctx: Context)
 		Position = UDim2.fromScale(0.5, 0.97),
 		Size = UDim2.fromOffset(240, 52),
 		Parent = content,
-	}, Color3.fromRGB(255, 215, 70), Color3.fromRGB(240, 160, 20), "R$ 399 구매")
+	}, Color3.fromRGB(255, 215, 70), Color3.fromRGB(240, 160, 20), "Buy for R$ 399")
 	buy.MouseButton1Click:Connect(function()
 		-- TODO: MarketplaceService:PromptGamePassPurchase
-		ctx.toast("VIP 게임패스가 아직 연결되지 않았어요")
+		ctx.toast("VIP Game Pass isn't set up yet")
 	end)
 end
 
@@ -554,6 +554,6 @@ return {
 	Quests = quests,
 	Spin = spin,
 	Vip = vip,
-	Pets = slots("펫 없음"),
-	Inventory = slots("비어 있음"),
+	Pets = slots("No pets"),
+	Inventory = slots("Empty"),
 } :: { [string]: Builder }

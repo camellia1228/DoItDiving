@@ -129,7 +129,7 @@ function Plot.setExtra(model: Model, extra: number, nextLevel: number?, nextCost
 				CanCollide = false,
 				Parent = area,
 			})
-			Build.text(label, Enum.NormalId.Top, "확장 구역")
+			Build.text(label, Enum.NormalId.Top, "Expansion Area")
 		end
 	end
 
@@ -139,13 +139,13 @@ function Plot.setExtra(model: Model, extra: number, nextLevel: number?, nextCost
 	local text = sign:FindFirstChild("Label", true) :: TextLabel
 	local prompt = sign:FindFirstChildOfClass("ProximityPrompt") :: ProximityPrompt
 	if nextLevel and nextCost then
-		text.Text = `구역 확장\nLv.{nextLevel} · {nextCost} 코인`
-		prompt.ObjectText = `구역 확장 Lv.{nextLevel}`
-		prompt.ActionText = `{nextCost} 코인`
+		text.Text = `Expand Plot\nLv.{nextLevel} · {nextCost} Cash`
+		prompt.ObjectText = `Expand Plot Lv.{nextLevel}`
+		prompt.ActionText = `{nextCost} Cash`
 	else
-		text.Text = "구역 확장\n최대 레벨!"
-		prompt.ObjectText = "구역 확장"
-		prompt.ActionText = "최대 레벨"
+		text.Text = "Expand Plot\nMax Level!"
+		prompt.ObjectText = "Expand Plot"
+		prompt.ActionText = "Max Level"
 	end
 
 	folder.Parent = model
@@ -209,7 +209,7 @@ function Plot.build(parent: Instance, index: number, center: Vector3, maxExtra: 
 		Color = C.WoodLight,
 		Parent = model,
 	})
-	Build.text(board, Enum.NormalId.Back, "빈 자리").Name = "OwnerName"
+	Build.text(board, Enum.NormalId.Back, "Empty").Name = "OwnerName"
 	makeBillboard(board)
 	model.PrimaryPart = board
 

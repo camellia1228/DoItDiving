@@ -175,8 +175,8 @@ local function buildShore(folder: Folder)
 		Color = C.Water,
 		Parent = folder,
 	})
-	Build.text(sign, Enum.NormalId.Front, "바다로 다이빙!")
-	Build.text(sign, Enum.NormalId.Back, "로비로")
+	Build.text(sign, Enum.NormalId.Front, "Dive into the Sea!")
+	Build.text(sign, Enum.NormalId.Back, "Lobby")
 
 	-- 부두: 바다 위로 뻗어 나감. 끝에서 다이빙
 	local pier = Instance.new("Model")
