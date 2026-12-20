@@ -3,6 +3,7 @@
 -- 지금은 화면 확인용 데모 데이터이고, 실제 보상·구매는 나중에 서버(RemoteEvent, MarketplaceService)와 연결해야 한다.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
 
 local Ui = require(script.Parent.Ui)
 local Icons = require(script.Parent.Icons)
@@ -372,25 +373,281 @@ end
 
 ---------------------------------------------------------------- 룰렛
 
-local SPIN_REWARDS = {
-	{ "Coins", 100 },
-	{ "Coins", 500 },
-	{ "Coins", 2500 },
-	{ "Coins", 1000 },
-	{ "Coins", 5000 },
+-- 바퀴 이미지(Icons.WheelFace)는 8칸. 12시 바로 오른쪽 칸부터 시계방향 순서.
+-- weight 는 뽑힐 확률 비율 (큰 돈일수록 드물게)
+local SPIN_SLICES = {
+	{ amount = 100, weight = 30 },
+	{ amount = 500, weight = 16 },
+	{ amount = 250, weight = 24 },
+	{ amount = 5000, weight = 2 },
+	{ amount = 150, weight = 28 },
+	{ amount = 1000, weight = 9 },
+	{ amount = 300, weight = 22 },
+	{ amount = 2500, weight = 4 },
 }
+local SLICE_ANGLE = 360 / #SPIN_SLICES
+local WHEEL_SIZE = 330
+
+local function shortAmount(n: number): string
+	if n >= 1000 then
+		return `{n / 1000}K`
+	end
+	return tostring(n)
+end
+
+local function pickSlice(): number
+	local total = 0
+	for _, s in SPIN_SLICES do
+		total += s.weight
+	end
+	local r = math.random() * total
+	for i, s in SPIN_SLICES do
+		r -= s.weight
+		if r <= 0 then
+			return i
+		end
+	end
+	return 1
+end
 
 local function spin(content: Frame, ctx: Context)
-	local wheel = icon(content, Icons.Spin, UDim2.fromScale(0.5, 0.4), UDim2.fromOffset(200, 200))
-	local spins = 1
+	local spins = 3 -- TODO: 서버에서 무료 스핀 개수 관리 (지금은 데모)
+
+	------------------------------------------------ 왼쪽: 룰렛
+	local stage = Ui.new("Frame", {
+		Name = "Stage",
+		BackgroundTransparency = 1,
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.new(0, WHEEL_SIZE / 2 + 18, 0.5, 6),
+		Size = UDim2.fromOffset(WHEEL_SIZE, WHEEL_SIZE),
+		Parent = content,
+	})
+	-- 뒤에서 도는 빛살
+	local rays = Ui.new("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromScale(1.22, 1.22),
+		BackgroundColor3 = Color3.fromRGB(255, 230, 90),
+		BackgroundTransparency = 0.35,
+		Parent = stage,
+	}, {
+		Ui.corner(999),
+		Ui.new("UIGradient", {
+			Color = ColorSequence.new(Color3.fromRGB(255, 250, 180), Color3.fromRGB(255, 170, 40)),
+			Transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 0.2),
+				NumberSequenceKeypoint.new(0.7, 0.5),
+				NumberSequenceKeypoint.new(1, 1),
+			}),
+		}),
+	})
+	Ui.loop(rays, 1.2, { Size = UDim2.fromScale(1.3, 1.3) }, Enum.EasingStyle.Sine)
+	-- 금색 테두리 + 전구
+	local rim = Ui.new("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.new(1, 22, 1, 22),
+		BackgroundColor3 = Color3.new(1, 1, 1),
+		Parent = stage,
+	}, {
+		Ui.corner(999),
+		Ui.stroke(C.Outline, 4),
+		Ui.new("UIGradient", {
+			Color = ColorSequence.new(Color3.fromRGB(255, 235, 110), Color3.fromRGB(230, 140, 10)),
+			Rotation = 90,
+		}),
+	})
+	local bulbs: { Frame } = {}
+	for i = 1, 16 do
+		local a = math.rad((i - 1) * 22.5)
+		local r = (WHEEL_SIZE + 22) / 2 - 6
+		bulbs[i] = Ui.new("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.new(0.5, math.sin(a) * r, 0.5, -math.cos(a) * r),
+			Size = UDim2.fromOffset(9, 9),
+			BackgroundColor3 = Color3.new(1, 1, 1),
+			ZIndex = 2,
+			Parent = rim,
+		}, { Ui.corner(5) })
+	end
+
+	-- 바퀴 (칸 글씨는 바퀴 자식이라 같이 돈다)
+	local wheel = Ui.new("ImageLabel", {
+		Name = "Wheel",
+		BackgroundTransparency = 1,
+		Image = Icons.WheelFace,
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromScale(1, 1),
+		ZIndex = 3,
+		Parent = stage,
+	})
+	local slotLabels: { TextLabel } = {}
+	for i, slice in SPIN_SLICES do
+		local slot = Ui.new("Frame", {
+			BackgroundTransparency = 1,
+			Size = UDim2.fromScale(1, 1),
+			Rotation = (i - 0.5) * SLICE_ANGLE,
+			ZIndex = 4,
+			Parent = wheel,
+		})
+		Ui.new("ImageLabel", {
+			BackgroundTransparency = 1,
+			Image = Icons.Coin,
+			ScaleType = Enum.ScaleType.Fit,
+			AnchorPoint = Vector2.new(0.5, 0),
+			Position = UDim2.fromScale(0.5, 0.08),
+			Size = UDim2.fromOffset(38, 38),
+			ZIndex = 4,
+			Parent = slot,
+		})
+		slotLabels[i] = Ui.label({
+			Text = shortAmount(slice.amount),
+			AnchorPoint = Vector2.new(0.5, 0),
+			Position = UDim2.fromScale(0.5, 0.2),
+			Size = UDim2.fromOffset(70, 26),
+			ZIndex = 5,
+			Parent = slot,
+		}, 24)
+		Ui.new("UIScale", { Parent = slotLabels[i] })
+	end
+
+	-- 가운데 금색 단추
+	local hub = Ui.new("TextButton", {
+		Text = "",
+		AutoButtonColor = false,
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromOffset(78, 78),
+		BackgroundColor3 = Color3.new(1, 1, 1),
+		ZIndex = 6,
+		Parent = stage,
+	}, {
+		Ui.corner(999),
+		Ui.stroke(C.Outline, 4),
+		Ui.bevel(Color3.fromRGB(255, 225, 80), Color3.fromRGB(235, 140, 0)),
+	})
+	Ui.label({
+		Text = "SPIN",
+		Size = UDim2.fromScale(1, 1),
+		ZIndex = 7,
+		Parent = hub,
+	}, 24)
+
+	-- 12시 바늘 (빨간 마름모, 칸을 지날 때마다 툭툭 튕김)
+	local pointer = Ui.new("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.new(0.5, 0, 0, -6),
+		Size = UDim2.fromOffset(34, 34),
+		Rotation = 45,
+		BackgroundColor3 = Color3.new(1, 1, 1),
+		ZIndex = 8,
+		Parent = stage,
+	}, {
+		Ui.corner(6),
+		Ui.stroke(C.Outline, 3.5),
+		Ui.new("UIGradient", {
+			Color = ColorSequence.new(Color3.fromRGB(255, 110, 110), Color3.fromRGB(215, 20, 30)),
+			Rotation = 45,
+		}),
+	})
+
+	------------------------------------------------ 오른쪽: 설명 + 버튼
+	local side = Ui.new("Frame", {
+		BackgroundTransparency = 1,
+		AnchorPoint = Vector2.new(1, 0.5),
+		Position = UDim2.new(1, -8, 0.5, 0),
+		Size = UDim2.new(1, -(WHEEL_SIZE + 60), 1, -10),
+		Parent = content,
+	})
+	local title = Ui.label({
+		Text = "SPIN TO WIN!",
+		Size = UDim2.new(1, 0, 0, 52),
+		Parent = side,
+	}, 44)
+	title.TextColor3 = Color3.fromRGB(255, 225, 60)
+	Ui.label({
+		Text = "Win up to 5,000 Cash!",
+		Position = UDim2.fromOffset(0, 54),
+		Size = UDim2.new(1, 0, 0, 30),
+		Parent = side,
+	}, 24)
+	local countLabel = Ui.label({
+		Text = "",
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -96),
+		Size = UDim2.new(1, 0, 0, 34),
+		Parent = side,
+	}, 30)
 	local button = Ui.button({
 		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.fromScale(0.5, 0.95),
-		Size = UDim2.fromOffset(240, 52),
-		Parent = content,
-	}, Color3.fromRGB(255, 120, 80), Color3.fromRGB(230, 70, 40), "Free Spin (1)")
+		Position = UDim2.new(0.5, 0, 1, -16),
+		Size = UDim2.new(1, -10, 0, 72),
+		Parent = side,
+	}, Color3.fromRGB(120, 255, 80), Color3.fromRGB(25, 170, 40), "SPIN!")
+	Ui.shine(button, 10, 5)
+	Ui.loop(button, 0.55, { Size = UDim2.new(1, -2, 0, 78) }, Enum.EasingStyle.Sine) -- addPress 의 UIScale 과 안 겹치게 Size 로 두근
+
+	-- 당첨 글씨 (가운데 위로 튀어나옴)
+	local winLabel = Ui.label({
+		Text = "",
+		Visible = false,
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromOffset(420, 80),
+		ZIndex = 20,
+		Parent = stage,
+	}, 64)
+	winLabel.TextColor3 = Color3.fromRGB(255, 230, 60)
+	local winScale = Ui.new("UIScale", { Parent = winLabel })
+
+	local function refresh()
+		countLabel.Text = `Spins left: {spins}`
+		ctx.setBadge("Spin", spins > 0)
+	end
+	refresh()
+
+	-- 전구 깜빡임 (돌 때는 빠르게)
 	local spinning = false
-	button.MouseButton1Click:Connect(function()
+	task.spawn(function()
+		local step = 0
+		while stage.Parent do
+			step += 1
+			for i, bulb in bulbs do
+				local on = (i + step) % 2 == 0
+				bulb.BackgroundColor3 = if on then Color3.fromRGB(255, 255, 255) else Color3.fromRGB(255, 70, 70)
+			end
+			task.wait(if spinning then 0.08 else 0.4)
+		end
+	end)
+
+	local function confetti()
+		local colors = { Color3.fromRGB(255, 70, 90), Color3.fromRGB(255, 220, 50), Color3.fromRGB(70, 220, 255), Color3.fromRGB(120, 255, 90), Color3.fromRGB(220, 90, 255) }
+		for _ = 1, 28 do
+			local piece = Ui.new("Frame", {
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.fromScale(0.5, 0.5),
+				Size = UDim2.fromOffset(math.random(8, 14), math.random(14, 22)),
+				Rotation = math.random(0, 360),
+				BackgroundColor3 = colors[math.random(#colors)],
+				ZIndex = 19,
+				Parent = stage,
+			})
+			local a = math.random() * math.pi * 2
+			local d = math.random(160, 300)
+			local tween = TweenService:Create(piece, TweenInfo.new(0.9, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+				Position = UDim2.new(0.5, math.cos(a) * d, 0.5, math.sin(a) * d),
+				Rotation = piece.Rotation + math.random(-360, 360),
+				BackgroundTransparency = 1,
+			})
+			tween:Play()
+			tween.Completed:Once(function()
+				piece:Destroy()
+			end)
+		end
+	end
+
+	local function doSpin()
 		if spinning then
 			return
 		end
@@ -400,17 +657,55 @@ local function spin(content: Frame, ctx: Context)
 		end
 		spinning = true
 		spins -= 1
-		button.Label.Text = `Free Spin ({spins})`
-		for i = 1, 24 do
-			wheel.Rotation += 15 + i
-			task.wait(0.03 + i * 0.004)
-		end
-		local reward = SPIN_REWARDS[math.random(#SPIN_REWARDS)]
-		ctx.grant(reward[1], reward[2])
+		refresh()
+		winLabel.Visible = false
+
+		local index = pickSlice()
+		local center = (index - 0.5) * SLICE_ANGLE
+		local current = wheel.Rotation % 360
+		local final = wheel.Rotation + ((360 - center) - current) % 360 + 360 * 6
+		-- 칸 안에서 살짝 비껴 서게 (딱 가운데만 서면 가짜 같음)
+		final += (math.random() - 0.5) * SLICE_ANGLE * 0.6
+
+		local value = Instance.new("NumberValue")
+		value.Value = wheel.Rotation
+		local lastSlot = math.floor(wheel.Rotation / SLICE_ANGLE)
+		local conn = value.Changed:Connect(function(v)
+			wheel.Rotation = v
+			local slot = math.floor(v / SLICE_ANGLE)
+			if slot ~= lastSlot then
+				lastSlot = slot
+				pointer.Rotation = 20
+				TweenService:Create(pointer, TweenInfo.new(0.12, Enum.EasingStyle.Back), { Rotation = 45 }):Play()
+			end
+		end)
+		local tween = TweenService:Create(value, TweenInfo.new(5, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), { Value = final })
+		tween:Play()
+		tween.Completed:Wait()
+		conn:Disconnect()
+		value:Destroy()
+		wheel.Rotation = final % 360
+
+		-- 당첨 연출
+		local amount = SPIN_SLICES[index].amount
+		local slotScale = slotLabels[index]:FindFirstChildOfClass("UIScale") :: UIScale
+		TweenService:Create(slotScale, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out, 3, true), { Scale = 1.6 }):Play()
+		confetti()
+		winLabel.Text = `+{Ui.formatNumber(amount)} Cash!`
+		winLabel.Visible = true
+		winScale.Scale = 0.2
+		TweenService:Create(winScale, TweenInfo.new(0.45, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+		ctx.grant("Coins", amount)
+		task.delay(2.2, function()
+			if not spinning then
+				winLabel.Visible = false
+			end
+		end)
 		spinning = false
-		ctx.setBadge("Spin", spins > 0)
-	end)
-	ctx.setBadge("Spin", true)
+	end
+
+	button.MouseButton1Click:Connect(doSpin)
+	hub.MouseButton1Click:Connect(doSpin)
 end
 
 ---------------------------------------------------------------- VIP
