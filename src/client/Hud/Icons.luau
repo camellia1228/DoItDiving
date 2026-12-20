@@ -18,8 +18,7 @@ return {
 	Spin = id("133982950020627"), -- 데칼 115449094226845 "Wheel Spinner"
 	Quest = id("94133805550395"), -- 데칼 74909719629845 "Quest Icon"
 	Crown = id("11785574571"), -- 데칼 11785574611 "VIP Crown Icon"
-	Coin = id("15589362394"), -- 데칼 15589362420 "Coin Icon"
-	Gem = id("15881386850"), -- 데칼 15881386880 "Gem icon"
+	Coin = id("18885492705"), -- 데칼 18885492728 "Cartoon Cash Icon" (지폐)
 	Wave = id("12702994240"), -- 데칼 12702994262 "wave icon"
 	Home = id("29828630"), -- 데칼 29828631 "Home Icon"
 }

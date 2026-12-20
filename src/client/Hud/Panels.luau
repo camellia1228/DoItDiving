@@ -66,8 +66,7 @@ end
 local SHOP_ITEMS = {
 	{ icon = Icons.Coin, name = "코인 1,000", price = "R$ 49" },
 	{ icon = Icons.Coin, name = "코인 10,000", price = "R$ 199" },
-	{ icon = Icons.Gem, name = "젬 100", price = "R$ 99" },
-	{ icon = Icons.Gem, name = "젬 1,000", price = "R$ 499" },
+	{ icon = Icons.Coin, name = "코인 50,000", price = "R$ 499" },
 	{ icon = Icons.Coin, name = "코인 2배", price = "R$ 149", tag = "x2" },
 	{ icon = Icons.Settings, name = "자동 수집", price = "R$ 299", tag = "AUTO" },
 	{ icon = Icons.Backpack, name = "가방 확장", price = "R$ 99", tag = "+50" },
@@ -115,11 +114,11 @@ end
 local DAILY = {
 	{ Icons.Coin, "코인 100", "Coins", 100 },
 	{ Icons.Coin, "코인 250", "Coins", 250 },
-	{ Icons.Gem, "젬 10", "Gems", 10 },
+	{ Icons.Coin, "코인 300", "Coins", 300 },
 	{ Icons.Coin, "코인 500", "Coins", 500 },
-	{ Icons.Gem, "젬 25", "Gems", 25 },
+	{ Icons.Coin, "코인 750", "Coins", 750 },
 	{ Icons.Coin, "코인 1,000", "Coins", 1000 },
-	{ Icons.Gift, "젬 100", "Gems", 100 },
+	{ Icons.Gift, "코인 3,000", "Coins", 3000 },
 }
 
 local function daily(content: Frame, ctx: Context)
@@ -199,11 +198,11 @@ end
 
 local GIFTS = {
 	{ minutes = 1, icon = Icons.Coin, text = "코인 200", reward = { "Coins", 200 } },
-	{ minutes = 3, icon = Icons.Gem, text = "젬 5", reward = { "Gems", 5 } },
+	{ minutes = 3, icon = Icons.Coin, text = "코인 300", reward = { "Coins", 300 } },
 	{ minutes = 5, icon = Icons.Coin, text = "코인 500", reward = { "Coins", 500 } },
-	{ minutes = 10, icon = Icons.Gem, text = "젬 15", reward = { "Gems", 15 } },
+	{ minutes = 10, icon = Icons.Coin, text = "코인 1,000", reward = { "Coins", 1000 } },
 	{ minutes = 15, icon = Icons.Coin, text = "코인 2,000", reward = { "Coins", 2000 } },
-	{ minutes = 20, icon = Icons.Gift, text = "젬 50", reward = { "Gems", 50 } },
+	{ minutes = 20, icon = Icons.Gift, text = "코인 5,000", reward = { "Coins", 5000 } },
 }
 
 local function gifts(content: Frame, ctx: Context)
@@ -269,7 +268,7 @@ end
 -- 데모용. 실제 코드는 클라이언트에 두면 다 보이므로 서버에서 검사해야 한다.
 local CODES = {
 	RELEASE = { "Coins", 500 },
-	DIVE = { "Gems", 20 },
+	DIVE = { "Coins", 1000 },
 }
 
 local function codes(content: Frame, ctx: Context)
@@ -396,7 +395,7 @@ end
 
 local QUESTS = {
 	{ "물고기 10마리 잡기", 3, 10, "코인 300" },
-	{ "수심 50m 도달하기", 22, 50, "젬 10" },
+	{ "수심 50m 도달하기", 22, 50, "코인 500" },
 	{ "보물상자 3개 열기", 0, 3, "코인 1,000" },
 }
 
@@ -456,8 +455,8 @@ local SPIN_REWARDS = {
 	{ "Coins", 100 },
 	{ "Coins", 500 },
 	{ "Coins", 2500 },
-	{ "Gems", 5 },
-	{ "Gems", 25 },
+	{ "Coins", 1000 },
+	{ "Coins", 5000 },
 }
 
 local function spin(content: Frame, ctx: Context)

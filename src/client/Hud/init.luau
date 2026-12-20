@@ -2,7 +2,7 @@
 -- 양산형 시뮬레이터 스타일 HUD
 --   왼쪽: 메뉴 버튼 2열 (상점, 선물, 일일보상, 펫, 인벤토리, 환생, 코드, 설정)
 --   오른쪽: 룰렛, 퀘스트, VIP
---   위쪽: 코인/젬 표시 (+ 누르면 상점)
+--   위쪽: 코인 표시 (+ 누르면 상점)
 --   아래 가운데: 다이빙! / 로비로 순간이동 버튼
 --   버튼을 누르면 가운데에 창이 뜬다. 창 내용은 Panels.luau.
 
@@ -137,7 +137,7 @@ function Hud.mount()
 	})
 	responsive(topBar)
 
-	-- 재화는 서버가 플레이어 Attribute("Coins", "Gems")로 들고 있다 (Currency.luau)
+	-- 재화는 서버가 플레이어 Attribute("Coins")로 들고 있다 (Currency.luau)
 	local remotes = ReplicatedStorage:WaitForChild("Remotes")
 	local amountLabels: { [string]: TextLabel } = {}
 
@@ -183,9 +183,8 @@ function Hud.mount()
 		end)
 	end
 	currencyPill("Coins", Icons.Coin, Color3.fromRGB(255, 225, 90), 1)
-	currencyPill("Gems", Icons.Gem, Color3.fromRGB(130, 220, 255), 2)
 
-	local currencyNames = { Coins = "코인", Gems = "젬" }
+	local currencyNames = { Coins = "코인" }
 	-- 잔액이 바뀌면 숫자 갱신 + 통통 튀는 효과
 	for currency, label in amountLabels do
 		local last: number? = nil

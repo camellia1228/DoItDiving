@@ -1,5 +1,5 @@
 --!strict
--- 재화(코인/젬)는 서버가 들고 있고, 플레이어 Attribute("Coins", "Gems")로 HUD에 보인다.
+-- 재화(코인)는 서버가 들고 있고, 플레이어 Attribute("Coins")로 HUD에 보인다.
 -- TODO: DataStore 저장. 지금은 나갔다 들어오면 0부터.
 
 local Players = game:GetService("Players")
@@ -8,7 +8,7 @@ local Remotes = require(script.Parent.Remotes)
 
 local Currency = {}
 
-local NAMES = { Coins = true, Gems = true }
+local NAMES = { Coins = true }
 
 function Currency.get(player: Player, name: string): number
 	return (player:GetAttribute(name) :: number?) or 0
@@ -43,7 +43,7 @@ function Currency.start()
 
 	-- TODO(출시 전 반드시 교체): HUD의 일일보상/선물/코드/룰렛은 아직 클라이언트 데모라서
 	-- 보상을 이 리모트로 받는다. 클라이언트가 원하는 만큼 달라고 할 수 있으므로
-	-- 보상 판정을 서버로 옮긴 뒤 이 리모트는 지워야 한다. 그 전까지 1회 1000, 0.5초 간격으로 제한.
+	-- 보상 판정을 서버로 옮긴 뒤 이 리모트는 지워야 한다. 그 전까지 1회 5000, 0.5초 간격으로 제한.
 	local lastGrant: { [Player]: number } = {}
 	Remotes.event("DemoGrant").OnServerEvent:Connect(function(player, name: unknown, amount: unknown)
 		if type(name) ~= "string" or not NAMES[name] then
@@ -57,7 +57,7 @@ function Currency.start()
 			return
 		end
 		lastGrant[player] = now
-		Currency.add(player, name, math.min(math.floor(amount), 1000))
+		Currency.add(player, name, math.min(math.floor(amount), 5000))
 	end)
 	Players.PlayerRemoving:Connect(function(player)
 		lastGrant[player] = nil
