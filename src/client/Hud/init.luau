@@ -1,7 +1,7 @@
 --!strict
 -- 양산형 시뮬레이터 스타일 HUD
---   왼쪽: 메뉴 버튼 2열 (상점, 선물, 일일보상, 펫, 인벤토리, 환생, 코드, 설정)
---   오른쪽: 룰렛, 퀘스트, VIP
+--   왼쪽: 큰 상점/인덱스 버튼 + 아래 작은 버튼 2열 (선물, 일일보상, 가방, 환생, 코드, 설정)
+--   오른쪽: 큰 펫 버튼 + 룰렛, 퀘스트, VIP
 --   위쪽: 코인 표시 (+ 누르면 상점)
 --   아래 가운데: 다이빙! / 로비로 순간이동 버튼
 --   버튼을 누르면 가운데에 창이 뜬다. 창 내용은 Panels.luau.
@@ -20,11 +20,27 @@ local C = Ui.Colors
 
 type MenuButton = { id: string, title: string, icon: string, top: Color3, bottom: Color3 }
 
+-- 큰 버튼: 왼쪽 위 상점/인덱스 (어두운 판 + 큰 아이콘 + 아래 글씨), 오른쪽 위 펫 (주황 판 + 파란 발바닥)
+type BigButton = { id: string, title: string?, icon: string, iconColor: Color3?, top: Color3?, bottom: Color3? }
+
+local BIG_LEFT: { BigButton } = {
+	{ id = "Shop", title = "Shop", icon = Icons.Shop },
+	{ id = "Index", title = "Index", icon = Icons.Book },
+}
+
+local BIG_RIGHT: { BigButton } = {
+	{
+		id = "Pets",
+		icon = Icons.PawWhite,
+		iconColor = Color3.fromRGB(35, 120, 255),
+		top = Color3.fromRGB(255, 215, 70),
+		bottom = Color3.fromRGB(255, 145, 20),
+	},
+}
+
 local LEFT_BUTTONS: { MenuButton } = {
-	{ id = "Shop", title = "Shop", icon = Icons.Shop, top = Color3.fromRGB(255, 210, 60), bottom = Color3.fromRGB(255, 150, 20) },
 	{ id = "Gifts", title = "Gifts", icon = Icons.Gift, top = Color3.fromRGB(255, 120, 200), bottom = Color3.fromRGB(230, 60, 150) },
 	{ id = "Daily", title = "Daily", icon = Icons.Calendar, top = Color3.fromRGB(90, 190, 255), bottom = Color3.fromRGB(40, 120, 240) },
-	{ id = "Pets", title = "Pets", icon = Icons.Paw, top = Color3.fromRGB(120, 230, 110), bottom = Color3.fromRGB(50, 170, 60) },
 	{ id = "Inventory", title = "Bag", icon = Icons.Backpack, top = Color3.fromRGB(230, 170, 110), bottom = Color3.fromRGB(180, 110, 60) },
 	{ id = "Rebirth", title = "Rebirth", icon = Icons.Rebirth, top = Color3.fromRGB(190, 120, 255), bottom = Color3.fromRGB(130, 60, 220) },
 	{ id = "Codes", title = "Codes", icon = Icons.Codes, top = Color3.fromRGB(80, 230, 210), bottom = Color3.fromRGB(20, 170, 160) },
@@ -38,6 +54,7 @@ local RIGHT_BUTTONS: { MenuButton } = {
 }
 
 local PANEL_TITLES: { [string]: string } = {
+	Index = "Index",
 	Shop = "Shop",
 	Gifts = "Playtime Gifts",
 	Daily = "Daily Rewards",
@@ -52,6 +69,7 @@ local PANEL_TITLES: { [string]: string } = {
 }
 
 local BUTTON_SIZE = 76
+local BIG_SIZE = 96
 local GAP = 8
 
 local Hud = {}
@@ -221,6 +239,7 @@ function Hud.mount()
 			LayoutOrder = order,
 			AutoButtonColor = false,
 			Text = "",
+			Size = UDim2.fromOffset(BUTTON_SIZE, BUTTON_SIZE),
 			BackgroundColor3 = Color3.new(1, 1, 1),
 			Parent = parent,
 		}, {
@@ -264,32 +283,93 @@ function Hud.mount()
 		end)
 	end
 
+	-- 큰 버튼 (상점/인덱스/펫)
+	local function bigButton(def: BigButton, parent: Instance, order: number)
+		local colored = def.top ~= nil
+		local button = Ui.new("TextButton", {
+			Name = def.id,
+			LayoutOrder = order,
+			AutoButtonColor = false,
+			Text = "",
+			Size = UDim2.fromOffset(BIG_SIZE, BIG_SIZE),
+			BackgroundColor3 = if colored then Color3.new(1, 1, 1) else Color3.fromRGB(40, 46, 66),
+			BackgroundTransparency = if colored then 0 else 0.15,
+			Parent = parent,
+		}, {
+			Ui.corner(18),
+			Ui.stroke(C.Outline, if colored then 4 else 3),
+		})
+		if colored then
+			Ui.gradient(def.top :: Color3, def.bottom :: Color3).Parent = button
+		end
+		Ui.new("ImageLabel", {
+			BackgroundTransparency = 1,
+			Image = def.icon,
+			ImageColor3 = def.iconColor or Color3.new(1, 1, 1),
+			ScaleType = Enum.ScaleType.Fit,
+			AnchorPoint = Vector2.new(0.5, 0),
+			-- 글씨 있는 버튼은 아이콘을 크게 해서 위로 살짝 튀어나오게
+			Position = if def.title then UDim2.new(0.5, 0, 0, -10) else UDim2.new(0.5, 0, 0, 14),
+			Size = if def.title then UDim2.fromOffset(84, 84) else UDim2.fromOffset(68, 68),
+			ZIndex = 2,
+			Parent = button,
+		})
+		if def.title then
+			Ui.label({
+				Text = def.title,
+				AnchorPoint = Vector2.new(0.5, 1),
+				Position = UDim2.new(0.5, 0, 1, -4),
+				Size = UDim2.new(1, -6, 0, 26),
+				ZIndex = 3,
+				Parent = button,
+			}, 24)
+		end
+		badges[def.id] = Ui.label({
+			Name = "Badge",
+			Text = "!",
+			Visible = false,
+			BackgroundTransparency = 0,
+			BackgroundColor3 = C.Red,
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.new(1, -6, 0, 6),
+			Size = UDim2.fromOffset(28, 28),
+			ZIndex = 4,
+			Parent = button,
+		}, 22)
+		Ui.corner(14).Parent = badges[def.id]
+		Ui.stroke(C.Outline, 2.5).Parent = badges[def.id]
+		Ui.addPress(button)
+		button.MouseButton1Click:Connect(function()
+			openPanel(def.id)
+		end)
+	end
+
+	-- 왼쪽: 큰 상점/인덱스 + 그 아래 작은 버튼 2열
+	local gridRows = math.ceil(#LEFT_BUTTONS / 2)
+	local gridHeight = BUTTON_SIZE * gridRows + GAP * (gridRows - 1)
 	local leftColumn = Ui.new("Frame", {
 		Name = "LeftMenu",
-		AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.new(0, 12, 0.6, 0), -- 왼쪽 위 채팅창과 겹치지 않게 조금 아래로
-		Size = UDim2.fromOffset(BUTTON_SIZE * 2 + GAP, BUTTON_SIZE * 4 + GAP * 3),
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.new(0, 12, 1, -16),
+		Size = UDim2.fromOffset(BUTTON_SIZE * 2 + GAP, (BIG_SIZE + GAP) * #BIG_LEFT + gridHeight),
 		BackgroundTransparency = 1,
 		Parent = gui,
 	}, {
-		Ui.new("UIGridLayout", {
-			CellSize = UDim2.fromOffset(BUTTON_SIZE, BUTTON_SIZE),
-			CellPadding = UDim2.fromOffset(GAP, GAP),
+		Ui.new("UIListLayout", {
+			Padding = UDim.new(0, GAP),
 			SortOrder = Enum.SortOrder.LayoutOrder,
 		}),
 	})
 	responsive(leftColumn)
-	for i, def in LEFT_BUTTONS do
-		menuButton(def, leftColumn, i)
+	for i, def in BIG_LEFT do
+		bigButton(def, leftColumn, i)
 	end
-
-	local rightColumn = Ui.new("Frame", {
-		Name = "RightMenu",
-		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.new(1, -12, 0.5, 0),
-		Size = UDim2.fromOffset(BUTTON_SIZE, BUTTON_SIZE * #RIGHT_BUTTONS + GAP * (#RIGHT_BUTTONS - 1)),
+	local leftGrid = Ui.new("Frame", {
+		Name = "Grid",
+		LayoutOrder = #BIG_LEFT + 1,
+		Size = UDim2.fromOffset(BUTTON_SIZE * 2 + GAP, gridHeight),
 		BackgroundTransparency = 1,
-		Parent = gui,
+		Parent = leftColumn,
 	}, {
 		Ui.new("UIGridLayout", {
 			CellSize = UDim2.fromOffset(BUTTON_SIZE, BUTTON_SIZE),
@@ -297,9 +377,32 @@ function Hud.mount()
 			SortOrder = Enum.SortOrder.LayoutOrder,
 		}),
 	})
+	for i, def in LEFT_BUTTONS do
+		menuButton(def, leftGrid, i)
+	end
+
+	-- 오른쪽: 큰 펫 버튼 + 그 아래 작은 버튼
+	local rightHeight = (BIG_SIZE + GAP) * #BIG_RIGHT + BUTTON_SIZE * #RIGHT_BUTTONS + GAP * (#RIGHT_BUTTONS - 1)
+	local rightColumn = Ui.new("Frame", {
+		Name = "RightMenu",
+		AnchorPoint = Vector2.new(1, 0.5),
+		Position = UDim2.new(1, -12, 0.5, 0),
+		Size = UDim2.fromOffset(BIG_SIZE, rightHeight),
+		BackgroundTransparency = 1,
+		Parent = gui,
+	}, {
+		Ui.new("UIListLayout", {
+			Padding = UDim.new(0, GAP),
+			HorizontalAlignment = Enum.HorizontalAlignment.Right,
+			SortOrder = Enum.SortOrder.LayoutOrder,
+		}),
+	})
 	responsive(rightColumn)
+	for i, def in BIG_RIGHT do
+		bigButton(def, rightColumn, i)
+	end
 	for i, def in RIGHT_BUTTONS do
-		menuButton(def, rightColumn, i)
+		menuButton(def, rightColumn, #BIG_RIGHT + i)
 	end
 
 	-------------------------------------------------- 가운데 창

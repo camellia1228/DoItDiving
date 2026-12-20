@@ -19,6 +19,8 @@ return {
 	Quest = id("94133805550395"), -- 데칼 74909719629845 "Quest Icon"
 	Crown = id("11785574571"), -- 데칼 11785574611 "VIP Crown Icon"
 	Coin = id("18885492705"), -- 데칼 18885492728 "Cartoon Cash Icon" (지폐)
+	Book = id("127110909372919"), -- 데칼 113745763810297 "Book Icon" (인덱스)
+	PawWhite = id("13001190533"), -- 데칼 13001190578 "white paw icon" (ImageColor3 로 색칠해서 씀)
 	Wave = id("12702994240"), -- 데칼 12702994262 "wave icon"
 	Home = id("29828630"), -- 데칼 29828631 "Home Icon"
 }

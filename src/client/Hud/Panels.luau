@@ -2,8 +2,11 @@
 -- 각 버튼이 여는 창의 내용물.
 -- 지금은 화면 확인용 데모 데이터이고, 실제 보상·구매는 나중에 서버(RemoteEvent, MarketplaceService)와 연결해야 한다.
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
 local Ui = require(script.Parent.Ui)
 local Icons = require(script.Parent.Icons)
+local DiveZones = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("DiveZones"))
 
 export type Context = {
 	toast: (message: string) -> (),
@@ -544,7 +547,47 @@ local function slots(emptyText: string): Builder
 	end
 end
 
+---------------------------------------------------------------- 인덱스 (도감)
+-- 구역마다 칸 하나. 아직 발견한 게 없으니 전부 "?" 로 잠겨 있다.
+-- TODO: 바다 생물/아이템이 생기면 발견 기록(서버 저장)과 연결
+
+local function index(content: Frame, _ctx: Context)
+	Ui.label({
+		Text = "Discover creatures in every zone to complete your Index!",
+		TextColor3 = C.TextDark,
+		Size = UDim2.new(1, 0, 0, 26),
+		Parent = content,
+	}, 20)
+	local area = Ui.new("Frame", {
+		Position = UDim2.fromOffset(0, 32),
+		Size = UDim2.new(1, 0, 1, -32),
+		BackgroundTransparency = 1,
+		Parent = content,
+	})
+	local grid = scrollGrid(area, UDim2.fromOffset(100, 110), 8)
+	for _, zone in DiveZones.Zones do
+		local c = card(grid, zone.index, Color3.fromRGB(215, 222, 240))
+		Ui.label({
+			Text = "?",
+			TextColor3 = zone.color,
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.42),
+			Size = UDim2.fromOffset(60, 56),
+			Parent = c,
+		}, 50)
+		Ui.label({
+			Text = zone.name,
+			TextColor3 = C.Gray,
+			AnchorPoint = Vector2.new(0.5, 1),
+			Position = UDim2.new(0.5, 0, 1, -6),
+			Size = UDim2.new(1, -8, 0, 20),
+			Parent = c,
+		}, 16)
+	end
+end
+
 return {
+	Index = index,
 	Shop = shop,
 	Daily = daily,
 	Gifts = gifts,
